@@ -123,6 +123,10 @@ docker compose up --build
 | `GZSG_2017338_guia.md` | Guía de estudio contestada (30 ejercicios). |
 | `TABLERO.md` | Tablero de tareas y criterios de aceptación. |
 
+No se versionan: el paquete comercial de la empresa, el `.env` real, los entornos virtuales, los
+respaldos `.dump` ni los archivos generados. El repositorio contiene solo lo necesario para
+construir y evaluar la entrega académica.
+
 ## Integración y entrega continuas
 
 `.github/workflows/ci.yml` se ejecuta en cada *push* y *pull request*:

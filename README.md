@@ -118,12 +118,10 @@ docker compose up --build
 | `academico/` | Pasarela HMAC, scripts de inicialización y verificación, interfaz web. |
 | `dev/sdk/` | SDK declarativo de módulos, con sus pruebas. |
 | `dev/modules/` | Los seis módulos de negocio y sus migraciones. |
-| `entrega/` | Paquete de la empresa: PDFs, fuentes, capturas, diagramas y evidencia. |
-| `documentación-html/` | Sitio de documentación técnica en HTML. |
+| `img/` | Diagramas SVG que usa el reporte técnico. |
 | `GZSG_2017338_reporte.md` | Reporte técnico de la entrega académica. |
 | `GZSG_2017338_guia.md` | Guía de estudio contestada (30 ejercicios). |
 | `TABLERO.md` | Tablero de tareas y criterios de aceptación. |
-| `LEEME.md` | Guía del despliegue con las imágenes comerciales de la empresa. |
 
 ## Integración y entrega continuas
 
@@ -138,9 +136,9 @@ docker compose up --build
 
 ## Entrega a la empresa
 
-La entrega comercial se conserva intacta y separada: `entrega/` reúne los PDFs, fuentes y
-evidencia, y `LEEME.md` describe el despliegue con las imágenes del núcleo en `ghcr.io/novvus`.
-Ese despliegue **no** forma parte del arranque académico y no se ha modificado.
+El paquete comercial (PDFs, fuentes, capturas y el despliegue con las imágenes del núcleo en
+`ghcr.io/novvus`) se conservó intacto **fuera de este repositorio**, en su carpeta local
+original. Este repositorio contiene únicamente la entrega académica y no lo modifica.
 
 ## Solución de problemas
 

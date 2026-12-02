@@ -20,12 +20,13 @@ El proyecto tiene dos capas deliberadamente separadas:
 
 | Capa | Contenido | Cómo se ejecuta |
 |---|---|---|
-| **Producto (empresa)** | Núcleo comercial en Rust, capa web Next.js, ocho módulos | Imágenes propias en `ghcr.io/novvus`; se documenta en `LEEME.md` y `entrega/` |
+| **Producto (empresa)** | Núcleo comercial en Rust, capa web Next.js, ocho módulos | Imágenes propias en `ghcr.io/novvus`; se entregó a la empresa por separado, fuera de este repositorio |
 | **Académica (esta entrega)** | Pasarela HMAC propia, seis módulos desde código, nginx y PostgreSQL | `docker compose up --build` con imágenes base públicas |
 
 La capa académica es la que se evalúa en este reporte: no depende de imágenes privadas, se
-construye desde el repositorio y se levanta con dos comandos. La entrega a la empresa se conservó
-intacta, sin modificar sus PDF, fuentes ni configuración.
+construye desde el repositorio y se levanta con dos comandos. El paquete de la empresa se
+conservó intacto en su carpeta original, sin modificar sus PDF, fuentes ni configuración, y no
+forma parte de lo que se publica aquí.
 
 **Resultados comprobados.** Once servicios definidos (nueve de larga duración y dos de un solo
 uso), seis módulos en estado `healthy`, 24 recursos REST accesibles, seis esquemas `mod_*`,
@@ -101,7 +102,7 @@ Lectura del diagrama:
 El diagrama de arquitectura del producto, generado para la entrega a la empresa, mantiene la
 misma regla de confianza con un kernel en Rust y una capa web Next.js:
 
-![Arquitectura del producto](entrega/diagramas/arquitectura.svg)
+![Arquitectura del producto](img/arquitectura.svg)
 
 La diferencia con la capa académica es únicamente el componente que ocupa el lugar del kernel:
 en producción es un servicio comercial que valida JWT, permisos y licencias; aquí es
@@ -227,7 +228,7 @@ Requisitos mínimos para producción: TLS en el borde, respaldos fuera del anfit
 los healthchecks y un usuario por persona (OIDC). El diagrama de despliegue del producto, con la
 topología WSL2 y el núcleo comercial, se conserva en la entrega de la empresa:
 
-![Despliegue del producto](entrega/diagramas/despliegue.svg)
+![Despliegue del producto](img/despliegue.svg)
 
 ### 5.4 Dimensionamiento
 
@@ -417,10 +418,9 @@ los manifiestos declaran licencia MIT. Los módulos base `crm` y `projects` se i
 **Código no redistribuido.** El núcleo (`ghcr.io/novvus/core`) y la capa web
 (`ghcr.io/novvus/web`) son componentes comerciales de la empresa: no se incluyen en este
 repositorio ni se usan en la capa académica. La evidencia de su ejecución se limita a huellas
-`sha256` y capturas incluidas en `entrega/`.
+`sha256` y capturas que se entregaron a la empresa por separado.
 
-**Documentación.** Los diagramas SVG y los PDF de `entrega/` fueron producidos por el autor con
-Mermaid 11, Chromium headless y HTML/CSS propios.
+**Documentación.** Los dos diagramas SVG de este reporte (`img/`) se produjeron con Mermaid 11.
 
 ---
 
@@ -437,7 +437,7 @@ Mermaid 11, Chromium headless y HTML/CSS propios.
 7. OWASP. *Docker Security Cheat Sheet*.
    <https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html>
 8. NIST. *Application Container Security Guide* (SP 800-190).
-9. Documentación del proyecto: `README.md`, `README-academico.md`, `TABLERO.md`, `LEEME.md`.
+9. Documentación del proyecto: `README.md`, `README-academico.md`, `TABLERO.md`.
 10. Solucionario de la guía LINC49 (material de la materia), base de `GZSG_2017338_guia.md`.
 
 ---
@@ -454,7 +454,7 @@ novvus/
 ├── academico/                   # pasarela, init, semilla, web, verificación
 ├── dev/sdk/                     # SDK y pruebas
 ├── dev/modules/                 # seis módulos y migraciones
-├── entrega/                     # paquete de la empresa (intacto)
+├── img/                        # diagramas que usa este reporte
 ├── .github/workflows/ci.yml     # CI/CD
 ├── GZSG_2017338_reporte.md      # este documento
 ├── GZSG_2017338_guia.md         # guía contestada

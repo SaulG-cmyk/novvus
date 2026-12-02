@@ -1,8 +1,8 @@
 # Dev environment for Novvus module development.
-# Los secretos se leen de entrega/_build/docker/.env, que no se versiona.
+# Los secretos se leen del .env de la raiz, que no se versiona.
 # Copia .env.example a .env y sustituye los valores antes de usar este script.
 $repo = Split-Path -Parent $PSScriptRoot
-$envFile = Join-Path $repo 'entrega\_build\docker\.env'
+$envFile = Join-Path $repo '.env'
 if (-not (Test-Path $envFile)) {
   throw "No se encontró $envFile. Cópialo de .env.example y rellénalo antes de continuar."
 }

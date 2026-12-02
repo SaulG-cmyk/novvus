@@ -6,23 +6,17 @@ Lictus-Odoo/
 # Entorno virtual de desarrollo
 dev/venv/
 
-# Copia descomprimida y paquete generado
-entrega/Novvus-Sistema/
-entrega/Novvus-Sistema.zip
+# Entrega comercial: se conserva solo en local, fuera del repositorio académico.
+entrega/
+documentación-html/
+LEEME.md
 entrega.zip
 documentación-html.zip
-
-# Construcción: solo se conserva lo necesario para desplegar
-entrega/_build/*
-!entrega/_build/docker/
+process_steps.csv
 
 # Secretos: los archivos reales viven solo en local, nunca en el repositorio.
 # .env.example sí se versiona; .env no.
 /.env
-entrega/_build/docker/.env
-
-# La imagen de evidencia se obtiene del registro público; no se versiona
-entrega/evidencia/crm-0.2.20.tar.gz
 
 # Respaldos de base de datos sueltos en la raíz
 /novvus_*.dump

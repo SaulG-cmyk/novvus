@@ -5,8 +5,8 @@ Versión autocontenida del proyecto para la materia de Docker. **No necesita acc
 `postgres:16-alpine`, `nginx:1.27-alpine`) y todo el código de los módulos se construye desde
 este repositorio.
 
-El paquete de la empresa (`LEEME.md`, `entrega/`) queda intacto: allí el núcleo es una imagen
-comercial. Aquí ese núcleo se sustituye por una pasarela mínima escrita en este repo.
+El paquete de la empresa se conservó intacto fuera de este repositorio: allí el núcleo es una
+imagen comercial. Aquí ese núcleo se sustituye por una pasarela mínima escrita en este repo.
 
 ## Requisitos
 
@@ -120,4 +120,4 @@ Esta capa es un ejercicio de Docker, no un clon del núcleo comercial:
 - La semilla original de logística crea almacén y transportista, pero no envíos; por eso algunos
   recursos muestran 0 registros.
 
-Para la entrega a la empresa se mantienen `LEEME.md` y `entrega/`.
+Para la entrega a la empresa se conserva su propio paquete, fuera de este repositorio.

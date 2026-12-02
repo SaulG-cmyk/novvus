@@ -13,7 +13,7 @@ y el estado del trabajo no se separen.
 
 | ID | Tarea | Criterio | Evidencia |
 |---|---|---|---|
-| T-01 | Separar la entrega comercial de la capa académica | 2 | `entrega/`, `LEEME.md` intactos; `compose.yaml` solo usa código del repo |
+| T-01 | Separar la entrega comercial de la capa académica | 2 | El paquete de la empresa queda fuera del repo; `compose.yaml` solo usa código del repo |
 | T-02 | Publicar el repositorio y excluir secretos y artefactos | 7 | `.gitignore`, `.dockerignore`, `git log` sin `.env` |
 | T-03 | Sustituir el kernel comercial por una pasarela HMAC | 2, 8 | `academico/gateway.py` |
 | T-04 | Crear un esquema de PostgreSQL por módulo | 2 | `academico/init-db.sh`, 6 esquemas `mod_*` |

@@ -1,7 +1,7 @@
 # Evidencia de verificación del entorno académico
 
 Comando: `bash academico/verificar.sh`
-Commit verificado: `ffd5fbd` (clon limpio de <https://github.com/SaulG-cmyk/novvus>)
+Commit verificado: `2ebb21f` (clon limpio de <https://github.com/SaulG-cmyk/novvus>)
 Fecha: 2 de diciembre de 2026
 Entorno: WSL2 Ubuntu · Docker Engine 29.1.3 · Compose v2.40.3
 
@@ -61,4 +61,4 @@ Comprobaciones adicionales:
 | Semilla repetida | Omitida por la marca `public.academico_seed` |
 | Pruebas del SDK | 23 aprobadas |
 | Pruebas de módulos | 6 aprobadas (una por módulo) |
-| Pipeline `CI` | `success` en la corrida 1 |
+| Pipeline `CI` | `success` (pruebas, construcción, levante y verificación) |

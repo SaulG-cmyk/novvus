@@ -326,7 +326,7 @@ identidad. No hay alta de usuarios, roles ni recuperación de contraseña.
 | `GET /modulos` sin credenciales | `401` |
 | `GET /modulos` con credenciales | `200` con 6 módulos |
 | `verificar.sh` | `OK` |
-| Pipeline `CI` (run 1, commit `ffd5fbd`) | `success`: pruebas, construcción, levante y verificación |
+| Pipeline `CI` (corrida más reciente de `main`) | `success`: pruebas, construcción, levante y verificación |
 
 La salida completa se conserva en `academico/evidencia-verificacion.txt` y se reproduce con los
 comandos del `README.md`. El historial público del pipeline está en

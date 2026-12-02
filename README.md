@@ -1,5 +1,7 @@
 # Novvus
 
+[![CI](https://github.com/SaulG-cmyk/novvus/actions/workflows/ci.yml/badge.svg)](https://github.com/SaulG-cmyk/novvus/actions/workflows/ci.yml)
+
 Plataforma de gestión empresarial que corre en contenedores: seis módulos de negocio propios
 sobre una pasarela HMAC, una interfaz web en nginx y PostgreSQL 16 con un esquema aislado por
 módulo. El proyecto nació como producto para una empresa y se entrega aquí en un entorno

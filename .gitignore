@@ -16,7 +16,9 @@ documentación-html.zip
 entrega/_build/*
 !entrega/_build/docker/
 
-# Secretos de despliegue: se mantienen en local, nunca en el repo
+# Secretos: los archivos reales viven solo en local, nunca en el repositorio.
+# .env.example sí se versiona; .env no.
+/.env
 entrega/_build/docker/.env
 
 # La imagen de evidencia se obtiene del registro público; no se versiona

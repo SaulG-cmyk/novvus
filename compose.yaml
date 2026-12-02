@@ -1,19 +1,20 @@
 # Novvus — entorno académico, autocontenido.
-# Se construye solo con código del repo e imágenes públicas (Python, PostgreSQL, nginx).
-# No necesita acceso a ghcr.io/novvus ni al núcleo comercial de la empresa.
+# Se construye solo con código del repositorio e imágenes públicas (Python, PostgreSQL, nginx).
 #
+#   cp .env.example .env
 #   docker compose up --build
-#   http://localhost:8081
+#   http://localhost:8081   (usuario y contraseña en .env)
 #
-# La guía completa está en README-academico.md.
+# Cada servicio tiene su propio Dockerfile en docker/<servicio>/.
+# La guía completa está en README.md y README-academico.md.
 
 name: novvus-academico
 
 x-module: &module
   restart: unless-stopped
   environment: &module-env
-    NOVVUS_DATABASE_URL: postgresql+psycopg://novvus:novvus_demo@postgres:5432/novvus
-    NOVVUS_INTERNAL_HMAC_SECRET: demo_only_cambiar_esta_clave_en_clase_2026
+    NOVVUS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+    NOVVUS_INTERNAL_HMAC_SECRET: ${NOVVUS_INTERNAL_HMAC_SECRET:?}
     NOVVUS_MODULE_PORT: "8100"
   networks: [backend]
   healthcheck: &module-health
@@ -24,10 +25,17 @@ x-module: &module
     start_period: 20s
 
 services:
+  # Base de datos. El volumen `pgdata` conserva los datos entre `down` y `up`.
   postgres:
-    image: postgres:16-alpine
+    build:
+      context: .
+      dockerfile: docker/postgres/Dockerfile
+    image: novvus-postgres:local
     restart: unless-stopped
-    env_file: academico/.env.demo
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks: [backend]
@@ -38,28 +46,32 @@ services:
       retries: 15
       start_period: 10s
 
+  # Crea un esquema por módulo y aplica las migraciones. Idempotente: se puede repetir.
   db-init:
-    image: postgres:16-alpine
-    env_file: academico/.env.demo
+    build:
+      context: .
+      dockerfile: docker/db-init/Dockerfile
+    image: novvus-db-init:local
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - ./academico/init-db.sh:/init-db.sh:ro
-      - ./dev/modules:/modules:ro
-      - ./academico/migrations-extra:/extra:ro
-      - ./academico/data-fixes:/fixes:ro
-    entrypoint: ["bash", "/init-db.sh"]
     restart: "no"
     networks: [backend]
 
+  # Carga los datos de demostración de los seis módulos. Se ejecuta una vez.
   seed:
     build:
       context: .
-      dockerfile: academico/Dockerfile.seed
-    env_file: academico/.env.demo
+      dockerfile: docker/seed/Dockerfile
+    image: novvus-seed:local
     environment:
-      NOVVUS_DATABASE_URL: postgresql+psycopg://novvus:novvus_demo@postgres:5432/novvus
+      NOVVUS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      NOVVUS_ORG_ID: ${NOVVUS_ORG_ID:?}
+      NOVVUS_INTERNAL_HMAC_SECRET: ${NOVVUS_INTERNAL_HMAC_SECRET:?}
     depends_on:
       db-init:
         condition: service_completed_successfully
@@ -70,9 +82,7 @@ services:
     <<: *module
     build:
       context: .
-      dockerfile: Dockerfile.modulo
-      args:
-        MODULE: auditorias
+      dockerfile: docker/auditorias/Dockerfile
     image: novvus-modulo-auditorias:local
     depends_on:
       seed:
@@ -82,9 +92,7 @@ services:
     <<: *module
     build:
       context: .
-      dockerfile: Dockerfile.modulo
-      args:
-        MODULE: automatizacion
+      dockerfile: docker/automatizacion/Dockerfile
     image: novvus-modulo-automatizacion:local
     depends_on:
       seed:
@@ -94,9 +102,7 @@ services:
     <<: *module
     build:
       context: .
-      dockerfile: Dockerfile.modulo
-      args:
-        MODULE: facturacion
+      dockerfile: docker/facturacion/Dockerfile
     image: novvus-modulo-facturacion:local
     depends_on:
       seed:
@@ -106,9 +112,7 @@ services:
     <<: *module
     build:
       context: .
-      dockerfile: Dockerfile.modulo
-      args:
-        MODULE: inventario
+      dockerfile: docker/inventario/Dockerfile
     image: novvus-modulo-inventario:local
     depends_on:
       seed:
@@ -118,9 +122,7 @@ services:
     <<: *module
     build:
       context: .
-      dockerfile: Dockerfile.modulo
-      args:
-        MODULE: logistica
+      dockerfile: docker/logistica/Dockerfile
     image: novvus-modulo-logistica:local
     depends_on:
       seed:
@@ -130,19 +132,26 @@ services:
     <<: *module
     build:
       context: .
-      dockerfile: Dockerfile.modulo
-      args:
-        MODULE: reclutamiento
+      dockerfile: docker/reclutamiento/Dockerfile
     image: novvus-modulo-reclutamiento:local
     depends_on:
       seed:
         condition: service_completed_successfully
 
+  # Sustituye al kernel comercial: firma cada petición con HMAC y la enruta.
+  # También exige usuario y contraseña de demostración para /modulos y /api.
   gateway:
     build:
       context: .
-      dockerfile: academico/Dockerfile.gateway
-    env_file: academico/.env.demo
+      dockerfile: docker/gateway/Dockerfile
+    image: novvus-gateway:local
+    environment:
+      NOVVUS_INTERNAL_HMAC_SECRET: ${NOVVUS_INTERNAL_HMAC_SECRET:?}
+      NOVVUS_ORG_ID: ${NOVVUS_ORG_ID:?}
+      NOVVUS_USER_ID: ${NOVVUS_USER_ID:?}
+      NOVVUS_PERMS: ${NOVVUS_PERMS:-*}
+      WEB_USER: ${WEB_USER:?}
+      WEB_PASSWORD: ${WEB_PASSWORD:?}
     restart: unless-stopped
     depends_on:
       auditorias:
@@ -158,7 +167,7 @@ services:
       reclutamiento:
         condition: service_healthy
     ports:
-      - "8080:8080"
+      - "${API_PORT:-8080}:8080"
     networks: [backend]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"]
@@ -167,17 +176,18 @@ services:
       retries: 12
       start_period: 10s
 
+  # Interfaz web y proxy inverso de /api hacia la pasarela.
   web:
-    image: nginx:alpine
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    image: novvus-web:local
     restart: unless-stopped
-    volumes:
-      - ./academico/web:/usr/share/nginx/html:ro
-      - ./academico/web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       gateway:
         condition: service_healthy
     ports:
-      - "8081:80"
+      - "${WEB_PORT:-8081}:80"
     networks: [backend]
 
 volumes:

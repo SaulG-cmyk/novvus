@@ -1,5 +1,6 @@
 .git
 .gitignore
+.env
 Lictus-Odoo
 dev/venv
 entrega

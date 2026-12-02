@@ -23,58 +23,153 @@
     pre { margin: 0; padding: 16px; border: 1px solid #000; background: #fff; overflow: auto; min-height: 80px; }
     code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
     footer { margin-top: 36px; border-top: 1px solid #000; padding-top: 14px; color: #555; font-size: 13px; }
+    [hidden] { display: none !important; }
+    .login { max-width: 420px; border: 1px solid #000; background: #fff; padding: 24px; }
+    .login label { display: block; margin-top: 14px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+    .login input { width: 100%; margin-top: 6px; padding: 9px 10px; border: 1px solid #000;
+                   background: #fff; color: #000; font: inherit; }
+    .login button { margin-top: 18px; text-align: center; }
+    .error { margin-top: 12px; padding: 8px 10px; border: 1px solid #000; background: #000; color: #fff; font-size: 13px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+           margin-bottom: 18px; font-size: 13px; color: #555; }
+    .bar button { width: auto; margin: 0; padding: 5px 10px; }
   </style>
 </head>
 <body>
   <header>
     <h1>Novvus · entorno académico</h1>
     <p>Seis módulos de negocio construidos desde el código del repositorio. La pasarela firma cada
-       petición con HMAC y la envía al módulo correspondiente; PostgreSQL guarda los datos por esquema.</p>
+       petición con HMAC, exige credenciales y la envía al módulo correspondiente; PostgreSQL guarda
+       los datos por esquema.</p>
   </header>
   <main>
-    <div id="modulos" class="grid">Cargando módulos…</div>
-    <h3>Respuesta de la API</h3>
-    <pre id="salida"><code>Selecciona un recurso para ver los primeros registros.</code></pre>
+    <section id="login" class="login" hidden>
+      <strong>Iniciar sesión</strong>
+      <p style="margin:8px 0 0;color:#555;font-size:14px">
+        Usa el usuario y la contraseña de <code>.env</code> (por omisión <code>novvus</code> /
+        <code>Novvus2026</code>).
+      </p>
+      <form id="formulario">
+        <label for="usuario">Usuario</label>
+        <input id="usuario" name="usuario" autocomplete="username" required>
+        <label for="clave">Contraseña</label>
+        <input id="clave" name="clave" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+      </form>
+      <div id="login-error" class="error" hidden></div>
+    </section>
+
+    <div id="app" hidden>
+      <div class="bar">
+        <span id="sesion"></span>
+        <button id="salir" type="button">Cerrar sesión</button>
+      </div>
+      <div id="modulos" class="grid">Cargando módulos…</div>
+      <h3>Respuesta de la API</h3>
+      <pre id="salida"><code>Selecciona un recurso para ver los primeros registros.</code></pre>
+    </div>
+
     <footer>Docker Compose: PostgreSQL + inicialización + semilla + 6 módulos + pasarela + nginx.</footer>
   </main>
   <script>
+    const CLAVE = 'novvus_auth';
     const salida = document.getElementById('salida');
     const contenedor = document.getElementById('modulos');
+    const login = document.getElementById('login');
+    const app = document.getElementById('app');
+    const error = document.getElementById('login-error');
+    const sesion = document.getElementById('sesion');
+
+    let credenciales = sessionStorage.getItem(CLAVE) || '';
+
+    function mostrarLogin(mensaje) {
+      app.hidden = true;
+      login.hidden = false;
+      error.hidden = !mensaje;
+      error.textContent = mensaje || '';
+      document.getElementById('usuario').focus();
+    }
+
+    function entrar(usuario, clave) {
+      credenciales = 'Basic ' + btoa(usuario + ':' + clave);
+      sessionStorage.setItem(CLAVE, credenciales);
+      sesion.textContent = 'Sesión iniciada como ' + usuario;
+      login.hidden = true;
+      app.hidden = false;
+      cargarModulos();
+    }
+
+    async function api(ruta) {
+      const respuesta = await fetch(ruta, { headers: { Authorization: credenciales } });
+      if (respuesta.status === 401) {
+        sessionStorage.removeItem(CLAVE);
+        credenciales = '';
+        mostrarLogin('Credenciales incorrectas. Revisa .env y vuelve a intentarlo.');
+        throw new Error('401');
+      }
+      return respuesta;
+    }
 
     async function ver(modulo, recurso) {
       salida.textContent = 'Cargando ' + modulo + '/' + recurso + '…';
       try {
-        const response = await fetch(`/api/${modulo}/${recurso}?limit=5&with_total=true`);
-        const data = await response.json();
-        salida.textContent = JSON.stringify({ http: response.status, modulo, recurso, data }, null, 2);
-      } catch (error) {
-        salida.textContent = 'Error: ' + error;
+        const respuesta = await api(`/api/${modulo}/${recurso}?limit=5&with_total=true`);
+        const data = await respuesta.json();
+        salida.textContent = JSON.stringify({ http: respuesta.status, modulo, recurso, data }, null, 2);
+      } catch (fallo) {
+        salida.textContent = 'Error: ' + fallo;
       }
     }
 
-    fetch('/modulos')
-      .then(response => response.json())
-      .then(data => {
+    async function cargarModulos() {
+      contenedor.textContent = 'Cargando módulos…';
+      try {
+        const respuesta = await api('/modulos');
+        const data = await respuesta.json();
         contenedor.innerHTML = '';
         Object.entries(data).forEach(([modulo, info]) => {
-          const card = document.createElement('section');
-          card.className = 'card';
-          const title = document.createElement('h2');
-          title.textContent = modulo;
-          card.appendChild(title);
-          const note = document.createElement('small');
-          note.textContent = info.recursos.length + ' recursos · ' + info.url;
-          card.appendChild(note);
+          const tarjeta = document.createElement('section');
+          tarjeta.className = 'card';
+          const titulo = document.createElement('h2');
+          titulo.textContent = modulo;
+          tarjeta.appendChild(titulo);
+          const nota = document.createElement('small');
+          nota.textContent = info.recursos.length + ' recursos · ' + info.url;
+          tarjeta.appendChild(nota);
           info.recursos.forEach(recurso => {
-            const button = document.createElement('button');
-            button.textContent = 'GET ' + recurso;
-            button.onclick = () => ver(modulo, recurso);
-            card.appendChild(button);
+            const boton = document.createElement('button');
+            boton.textContent = 'GET ' + recurso;
+            boton.onclick = () => ver(modulo, recurso);
+            tarjeta.appendChild(boton);
           });
-          contenedor.appendChild(card);
+          contenedor.appendChild(tarjeta);
         });
-      })
-      .catch(error => { contenedor.textContent = 'No se pudo cargar /modulos: ' + error; });
+      } catch (fallo) {
+        contenedor.textContent = 'No se pudo cargar /modulos: ' + fallo;
+      }
+    }
+
+    document.getElementById('formulario').addEventListener('submit', evento => {
+      evento.preventDefault();
+      const usuario = document.getElementById('usuario').value.trim();
+      const clave = document.getElementById('clave').value;
+      if (usuario && clave) entrar(usuario, clave);
+    });
+
+    document.getElementById('salir').addEventListener('click', () => {
+      sessionStorage.removeItem(CLAVE);
+      credenciales = '';
+      mostrarLogin();
+    });
+
+    if (credenciales) {
+      login.hidden = true;
+      app.hidden = false;
+      sesion.textContent = 'Sesión guardada en esta pestaña';
+      cargarModulos();
+    } else {
+      mostrarLogin();
+    }
   </script>
 </body>
 </html>

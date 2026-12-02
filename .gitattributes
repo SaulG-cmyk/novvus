@@ -1,0 +1,13 @@
+# Normaliza los finales de línea a LF para que los scripts, los Dockerfile y el compose
+# funcionen igual en Linux, macOS, WSL y un clon de Windows.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.dump binary

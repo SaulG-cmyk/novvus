@@ -14,19 +14,28 @@ import time
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 SECRET = os.environ["NOVVUS_INTERNAL_HMAC_SECRET"]
 ORG = os.environ["NOVVUS_ORG_ID"]
 USER = os.environ.get("NOVVUS_USER_ID", "")
 PERMS = os.environ.get("NOVVUS_PERMS", "*")
+
+# Credenciales de demostración de la interfaz. Se exigen en /modulos y /api.
+# En producción esto lo resuelve el inicio de sesión del núcleo comercial.
+WEB_USER = os.environ["WEB_USER"]
+WEB_PASSWORD = os.environ["WEB_PASSWORD"]
 ENTITLEMENT = "not_required"
 FEATURES = ""
 
 # Módulos del repo y sus recursos (tal como los expone el SDK).
 MODULOS: dict[str, tuple[str, str]] = {
-    "auditorias": ("http://auditorias:8100", "audits,audit_findings,audit_checklists,audit_reports"),
+    "auditorias": (
+        "http://auditorias:8100",
+        "audits,audit_findings,audit_checklists,audit_reports",
+    ),
     # `processes` existe pero desactiva su API en el modelo; no se ofrece en la UI.
     "automatizacion": (
         "http://automatizacion:8100",
@@ -34,14 +43,36 @@ MODULOS: dict[str, tuple[str, str]] = {
     ),
     "facturacion": ("http://facturacion:8100", "invoices,invoice_lines,payments"),
     "inventario": ("http://inventario:8100", "products,stock_items,stock_movements"),
-    "logistica": ("http://logistica:8100", "shipments,delivery_orders,warehouses,carriers,vehicles"),
+    "logistica": (
+        "http://logistica:8100",
+        "shipments,delivery_orders,warehouses,carriers,vehicles",
+    ),
     "reclutamiento": (
         "http://reclutamiento:8100",
         "candidates,applications,interviews,offers,job_positions",
     ),
 }
 
-app = FastAPI(title="Novvus pasarela académica", version="1.0")
+app = FastAPI(
+    title="Novvus pasarela académica",
+    version="1.0",
+    description="Pasarela HMAC del entorno académico. Sustituye al kernel comercial.",
+)
+
+_basic = HTTPBasic(realm="Novvus")
+
+
+def require_user(credentials: HTTPBasicCredentials = Depends(_basic)) -> str:
+    """Valida usuario y contraseña de demostración con comparación en tiempo constante."""
+    user_ok = hmac.compare_digest(credentials.username.encode(), WEB_USER.encode())
+    password_ok = hmac.compare_digest(credentials.password.encode(), WEB_PASSWORD.encode())
+    if not (user_ok and password_ok):
+        raise HTTPException(
+            status_code=401,
+            detail="Credenciales incorrectas",
+            headers={"WWW-Authenticate": 'Basic realm="Novvus"'},
+        )
+    return credentials.username
 
 
 def _sign(canonical: str) -> str:
@@ -72,7 +103,7 @@ async def health() -> dict[str, str]:
     return {"status": "ok", "service": "gateway"}
 
 
-@app.get("/modulos")
+@app.get("/modulos", dependencies=[Depends(require_user)])
 async def modulos() -> dict[str, dict[str, Any]]:
     return {
         name: {"url": f"/api/{name}", "recursos": recursos.split(",")}
@@ -83,6 +114,7 @@ async def modulos() -> dict[str, dict[str, Any]]:
 @app.api_route(
     "/api/{module}/{path:path}",
     methods=["GET", "POST", "PATCH", "DELETE", "PUT"],
+    dependencies=[Depends(require_user)],
 )
 async def proxy(module: str, path: str, request: Request) -> Response:
     if module not in MODULOS:

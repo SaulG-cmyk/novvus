@@ -1,53 +1,156 @@
 # Novvus
 
-Plataforma de gestión empresarial que corre en contenedores: ocho módulos de negocio sobre un núcleo propio escrito en Rust, una capa web en Next.js y PostgreSQL 16. Aísla los datos por organización, conecta los módulos por eventos y expone un modo agente para operar el sistema en lenguaje natural.
+Plataforma de gestión empresarial que corre en contenedores: seis módulos de negocio propios
+sobre una pasarela HMAC, una interfaz web en nginx y PostgreSQL 16 con un esquema aislado por
+módulo. El proyecto nació como producto para una empresa y se entrega aquí en un entorno
+académico autocontenido: **solo se necesitan imágenes públicas** (`python`, `postgres`, `nginx`).
 
-Versión del núcleo: **0.3.72** · Noviembre de 2026
+- Reporte técnico: [`GZSG_2017338_reporte.md`](GZSG_2017338_reporte.md)
+- Guía de estudio contestada: [`GZSG_2017338_guia.md`](GZSG_2017338_guia.md)
+- Tablero de tareas: [`TABLERO.md`](TABLERO.md)
+- Detalle del entorno académico: [`README-academico.md`](README-academico.md)
 
-## Dos formas de arrancarlo
+## Requisitos
 
-- **Para la materia de Docker:** empieza por [`README-academico.md`](README-academico.md) y ejecuta
-  `docker compose up --build` en la raíz. Es un entorno autocontenido: construye los seis módulos
-  desde `dev/` y no necesita imágenes privadas ni credenciales.
-- **Para la entrega a la empresa:** sigue [`LEEME.md`](LEEME.md). Usa las imágenes comerciales del
-  núcleo en `ghcr.io/novvus`.
+- Docker Engine 24 o superior con Compose v2 (`docker compose version`).
+- 4 GB de RAM libres y 3 GB de disco.
+- Linux, macOS o Windows con WSL2. No hace falta Python ni Node en el host.
+
+## Arranque
+
+```bash
+git clone https://github.com/SaulG-cmyk/novvus.git
+cd novvus
+cp .env.example .env
+docker compose up --build
+```
+
+El único paso previo es copiar `.env.example` a `.env`. Los valores de ejemplo son de
+demostración y están pensados para clase; `.env` no se versiona.
+
+Cuando los seis módulos estén `healthy` (unos dos minutos la primera vez):
+
+| Qué | URL | Usuario | Contraseña |
+|---|---|---|---|
+| Interfaz web | <http://localhost:8081> | `novvus` | `Novvus2026` |
+| API (pasarela) | <http://localhost:8080/modulos> | `novvus` | `Novvus2026` |
+| PostgreSQL | `localhost` no publicado; dentro de la red `postgres:5432` | `novvus` | `novvus_demo` |
+
+Las credenciales de la interfaz son `WEB_USER` y `WEB_PASSWORD`; las de la base son
+`POSTGRES_USER` y `POSTGRES_PASSWORD`. Ambas están en `.env.example`, se cargan al crear la
+base y son las mismas que se usan en la demostración: no hay credenciales escritas en el código.
+
+Para apagar:
+
+```bash
+docker compose down       # conserva los datos
+docker compose down -v    # borra también el volumen de PostgreSQL
+```
+
+## Qué se levanta
+
+| Servicio | Imagen | Función |
+|---|---|---|
+| `postgres` | `docker/postgres` | PostgreSQL 16 con volumen `pgdata` y healthcheck `pg_isready`. |
+| `db-init` | `docker/db-init` | Crea los esquemas `mod_*` y aplica migraciones y datos demo. Idempotente. |
+| `seed` | `docker/seed` | Ejecuta `novvus seed` en los seis módulos. Una sola vez. |
+| `auditorias`, `automatizacion`, `facturacion`, `inventario`, `logistica`, `reclutamiento` | `docker/<módulo>` | API FastAPI independiente en el puerto interno 8100. |
+| `gateway` | `docker/gateway` | Firma cada petición con HMAC, la enruta al módulo y exige credenciales. |
+| `web` | `docker/web` | Interfaz estática y proxy inverso de `/api/` y `/modulos`. |
+
+Todos los servicios comparten la red `backend`. La base de datos no publica puertos: solo es
+accesible desde esa red. Cada servicio tiene su propio Dockerfile en `docker/<servicio>/`.
+
+## Verificación
+
+```bash
+bash academico/verificar.sh
+```
+
+Comprueba que la API rechaza peticiones sin credenciales (`401`), recorre los 24 recursos de
+los seis módulos, suma sus registros y lista los esquemas y tablas de PostgreSQL.
+
+Comprobaciones manuales:
+
+```bash
+curl -fsS http://localhost:8080/health
+curl -fsS -u novvus:Novvus2026 http://localhost:8080/modulos
+curl -fsS -u novvus:Novvus2026 \
+  'http://localhost:8080/api/auditorias/audits?limit=3&with_total=true'
+docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dn"'
+```
+
+### Pruebas
+
+Las pruebas se ejecutan sin contenedores, con Python 3.12:
+
+```bash
+python3 -m venv /tmp/novvus-venv
+. /tmp/novvus-venv/bin/activate
+pip install ./dev/sdk pytest pytest-asyncio
+pytest dev/sdk/tests
+for dir in dev/modules/*/; do (cd "$dir" && pytest -q); done
+```
+
+Cubren la firma HMAC, los permisos, los seis manifiestos `novvus.toml` y una prueba de humo
+por módulo. El flujo de integración continua ejecuta exactamente estos comandos.
+
+### Datos
+
+El volumen `pgdata` conserva la base entre `docker compose down` y un nuevo `up`. La semilla es
+idempotente: deja una marca en `public.academico_seed` y no vuelve a insertar datos al reiniciar.
+Para recargar la demostración desde cero:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
 
 ## Estructura
 
 | Ruta | Qué es |
 |---|---|
-| `docker-compose.yml`, `Dockerfile.modulo`, `academico/` | Entorno académico autocontenido: compose, imagen de módulo, pasarela, semilla y web. |
-| `dev/` | Código fuente en desarrollo: SDK, los seis módulos propios, los módulos base y el entorno de pruebas. |
-| `entrega/` | Paquete de entrega: PDFs, fuentes HTML, capturas, diagramas y evidencia del host. |
+| `compose.yaml` | Los once servicios del entorno académico. |
+| `docker/<servicio>/Dockerfile` | Una imagen por servicio, construida solo con código del repo. |
+| `academico/` | Pasarela HMAC, scripts de inicialización y verificación, interfaz web. |
+| `dev/sdk/` | SDK declarativo de módulos, con sus pruebas. |
+| `dev/modules/` | Los seis módulos de negocio y sus migraciones. |
+| `entrega/` | Paquete de la empresa: PDFs, fuentes, capturas, diagramas y evidencia. |
 | `documentación-html/` | Sitio de documentación técnica en HTML. |
-| `process_steps.csv` | Registro de pasos del proceso de construcción. |
-| `LEEME.md` | Guía de instalación y operación, paso a paso. |
+| `GZSG_2017338_reporte.md` | Reporte técnico de la entrega académica. |
+| `GZSG_2017338_guia.md` | Guía de estudio contestada (30 ejercicios). |
+| `TABLERO.md` | Tablero de tareas y criterios de aceptación. |
+| `LEEME.md` | Guía del despliegue con las imágenes comerciales de la empresa. |
 
-## Entrega
+## Integración y entrega continuas
 
-- `entrega/Manual-Usuario-Novvus.pdf` — manual de usuario, 31 páginas.
-- `entrega/Reporte-Tecnico-Novvus.pdf` — reporte técnico, 30 páginas.
-- `entrega/Presentacion-Novvus.pdf` — presentación de 28 diapositivas en 16:9.
-- `entrega/Evidencia-Docker.pdf` — anexo de dos páginas con imágenes, contenedores y captura del host.
-- `entrega/documentacion/` — fuentes HTML de los dos PDF y hoja de estilo.
-- `entrega/presentacion/` — fuente HTML de las diapositivas y `guion.md` con las notas.
-- `entrega/capturas/`, `entrega/diagramas/` — 21 capturas PNG y 8 diagramas SVG.
-- `entrega/evidencia/` — registro del host, captura del terminal y la imagen del módulo CRM con su suma de verificación.
+`.github/workflows/ci.yml` se ejecuta en cada *push* y *pull request*:
 
-## Puesta en marcha (entorno de la empresa)
+1. **pruebas**: instala el SDK, corre `pytest` sobre el SDK y los seis módulos y revisa el
+   estilo de la capa académica con `ruff`.
+2. **humo**: copia `.env.example`, valida el compose, construye las imágenes, levanta el stack,
+   espera a la pasarela y ejecuta `academico/verificar.sh` sobre los contenedores reales.
+3. **publicar**: en etiquetas `v*` o ejecución manual, publica las once imágenes en
+   `ghcr.io/<repo>/novvus-*` con la etiqueta de la versión.
 
-Los requisitos y el procedimiento completo están en `LEEME.md`. En resumen:
+## Entrega a la empresa
 
-1. Windows 10/11 con WSL2 y Ubuntu, Docker Engine 24 o superior dentro de WSL (no Docker Desktop), 8 GB de RAM y 4 GB libres.
-2. Acceso al registro `ghcr.io/novvus` para las imágenes del núcleo.
-3. Copiar `entrega/_build/docker/` a `/opt/novvus`, copiar `.env.example` a `.env`, generar los secretos con `openssl rand -hex 32` y levantar el compose:
+La entrega comercial se conserva intacta y separada: `entrega/` reúne los PDFs, fuentes y
+evidencia, y `LEEME.md` describe el despliegue con las imágenes del núcleo en `ghcr.io/novvus`.
+Ese despliegue **no** forma parte del arranque académico y no se ha modificado.
 
-```bash
-docker compose -f docker-compose.yml -f modules.compose.yml up -d
-```
+## Solución de problemas
 
-La interfaz queda en `http://localhost:8077`.
+- **El puerto 8080 u 8081 está ocupado**: cambia `API_PORT` o `WEB_PORT` en `.env` y vuelve a
+  ejecutar `docker compose up -d`.
+- **Cambié la contraseña y la base no la acepta**: PostgreSQL solo aplica `POSTGRES_PASSWORD`
+  al crear el volumen. Usa `docker compose down -v` antes de cambiar credenciales.
+- **Un módulo queda en `starting`**: `docker compose logs <módulo>`; el healthcheck da 20 s de
+  margen porque la primera migración del SDK es la más lenta.
+- **Quiero empezar de cero**: `docker compose down -v --remove-orphans && docker compose up --build`.
 
-## Evidencia
+## Código de terceros
 
-Las imágenes del núcleo son comerciales y no se redistribuyen: la evidencia es su huella `sha256` y el estado del host donde corren. La imagen del módulo CRM es propia y pública en `ghcr.io/saulg-cmyk/crm:0.2.20`; el archivo comprimido `entrega/evidencia/crm-0.2.20.tar.gz` se conserva en el entorno de trabajo pero no se versiona: se puede obtener con `docker pull ghcr.io/saulg-cmyk/crm:0.2.20` y comprobar con el `.sha256` que sí está en el repositorio.
+FastAPI, SQLAlchemy, Pydantic, Alembic, httpx y Uvicorn (licencias permisivas), PostgreSQL
+(licencia PostgreSQL), nginx (licencia BSD de 2 cláusulas) y las imágenes oficiales de Docker
+Hub. El detalle y las atribuciones están en la sección 10 del reporte.

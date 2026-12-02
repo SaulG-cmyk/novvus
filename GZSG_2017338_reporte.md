@@ -327,8 +327,8 @@ identidad. No hay alta de usuarios, roles ni recuperación de contraseña.
 | `verificar.sh` | `OK` |
 | Pipeline `CI` (run 1, commit `ffd5fbd`) | `success`: pruebas, construcción, levante y verificación |
 
-La salida completa se conserva en `entrega/evidencia/` y se reproduce con los comandos del
-`README.md`. El historial público del pipeline está en
+La salida completa se conserva en `academico/evidencia-verificacion.txt` y se reproduce con los
+comandos del `README.md`. El historial público del pipeline está en
 <https://github.com/SaulG-cmyk/novvus/actions>.
 
 ### 8.3 Pruebas manuales

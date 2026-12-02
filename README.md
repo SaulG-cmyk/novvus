@@ -70,7 +70,8 @@ bash academico/verificar.sh
 ```
 
 Comprueba que la API rechaza peticiones sin credenciales (`401`), recorre los 24 recursos de
-los seis módulos, suma sus registros y lista los esquemas y tablas de PostgreSQL.
+los seis módulos, suma sus registros y lista los esquemas y tablas de PostgreSQL. La salida de
+referencia está en [`academico/evidencia-verificacion.txt`](academico/evidencia-verificacion.txt).
 
 Comprobaciones manuales:
 

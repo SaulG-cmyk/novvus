@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas del SDK y de los módulos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar el SDK y pytest
+        run: |
+          python -m pip install --upgrade pip
+          pip install ./dev/sdk pytest pytest-asyncio ruff
+      - name: Pruebas del SDK
+        run: pytest -q dev/sdk/tests
+      - name: Pruebas de cada módulo
+        run: |
+          set -euo pipefail
+          for dir in dev/modules/*/; do
+            [ -d "$dir/tests" ] || continue
+            echo "== $dir"
+            (cd "$dir" && pytest -q)
+          done
+      - name: Revisión de estilo de la capa académica
+        run: ruff check academico/gateway.py dev/sdk/tests
+
+  humo:
+    name: Construir y levantar el stack
+    runs-on: ubuntu-latest
+    needs: pruebas
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar el entorno
+        run: cp .env.example .env
+      - name: Validar el compose
+        run: docker compose config -q
+      - name: Construir las imágenes
+        run: docker compose build
+      - name: Levantar el stack
+        run: docker compose up -d
+      - name: Esperar a la pasarela
+        run: |
+          set -euo pipefail
+          for intento in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/health; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "La pasarela no respondió a tiempo" >&2
+          docker compose ps
+          docker compose logs --tail=80
+          exit 1
+      - name: Verificar recursos, credenciales y esquemas
+        run: bash academico/verificar.sh
+      - name: Estado de los contenedores
+        if: always()
+        run: docker compose ps
+      - name: Apagar y borrar datos
+        if: always()
+        run: docker compose down -v
+
+  publicar:
+    name: Publicar imágenes en GHCR
+    runs-on: ubuntu-latest
+    needs: [pruebas, humo]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar el entorno
+        run: cp .env.example .env
+      - name: Iniciar sesión en el registro
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Construir todas las imágenes
+        run: docker compose build
+      - name: Etiquetar y publicar
+        run: |
+          set -euo pipefail
+          registro="ghcr.io/${GITHUB_REPOSITORY,,}"
+          etiqueta="${GITHUB_REF_NAME//\//-}"
+          for imagen in novvus-postgres novvus-db-init novvus-seed \
+                         novvus-modulo-auditorias novvus-modulo-automatizacion \
+                         novvus-modulo-facturacion novvus-modulo-inventario \
+                         novvus-modulo-logistica novvus-modulo-reclutamiento \
+                         novvus-gateway novvus-web; do
+            docker tag "$imagen:local" "$registro/$imagen:$etiqueta"
+            docker push "$registro/$imagen:$etiqueta"
+          done
+          echo "Imágenes publicadas con la etiqueta $etiqueta"

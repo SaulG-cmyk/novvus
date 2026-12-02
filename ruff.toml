@@ -1,0 +1,13 @@
+# Configuración de Ruff para la capa académica y las pruebas del repositorio.
+# El SDK tiene la suya en dev/sdk/pyproject.toml.
+line-length = 100
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# B008: `Depends(...)` en valores por omisión es el idioma de FastAPI.
+ignore = ["B008"]
+
+[lint.per-file-ignores]
+# En los montajes de Windows (WSL/DrvFs) todos los archivos aparecen ejecutables.
+"academico/gateway.py" = ["EXE002"]

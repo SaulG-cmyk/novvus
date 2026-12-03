@@ -2,7 +2,7 @@
 # Los archivos quedan dentro de la imagen: el contenedor no depende de montajes del host.
 FROM nginx:1.27-alpine
 
-COPY academico/web/index.html /usr/share/nginx/html/index.html
+COPY academico/web/ /usr/share/nginx/html/
 COPY docker/web/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80

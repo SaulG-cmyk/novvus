@@ -27,6 +27,24 @@ echo "   /modulos sin credenciales -> 401"
 echo "== health de la pasarela"
 curl -fsS "$BASE/health"; echo
 
+echo "== interfaz web"
+WEB="${WEB_URL:-http://localhost:${WEB_PORT:-8081}}"
+for _ in $(seq 1 20); do
+  if curl -fsS "$WEB/" >/dev/null 2>&1; then break; fi
+  sleep 2
+done
+pagina="$(curl -fsS "$WEB/")"
+case "$pagina" in
+  *pantalla-login*) ;;
+  *)
+    echo "ERROR: la interfaz no respondió o no es la esperada" >&2
+    exit 1
+    ;;
+esac
+curl -fsS "$WEB/novvus-white.svg" >/dev/null
+curl -fsS "$WEB/fonts/Barlow-Regular.ttf" >/dev/null
+echo "   interfaz y recursos estáticos -> 200"
+
 echo "== recursos por módulo"
 curl -fsS "${AUTH[@]}" "$BASE/modulos" \
   | python3 -c "import json,sys; d=json.load(sys.stdin); [print(k, r) for k,v in d.items() for r in v['recursos']]" \

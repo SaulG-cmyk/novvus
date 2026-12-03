@@ -10,6 +10,7 @@ diagramas
 *.pdf
 *.png
 *.svg
+!academico/web/*.svg
 *.zip
 *.dump
 *.tar.gz

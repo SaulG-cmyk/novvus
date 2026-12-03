@@ -77,8 +77,10 @@ curl -fsS -u novvus:Novvus2026 'http://localhost:8080/api/auditorias/audits?limi
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dn"'
 ```
 
-En la interfaz web, cualquier botón `GET <recurso>` muestra la respuesta real de la API,
-incluido el total de registros.
+En la interfaz web, el inicio muestra los totales reales de los seis módulos. Al abrir un módulo
+puedes recorrer sus recursos en una tabla y alternar a la respuesta JSON completa. La búsqueda
+(tecla `/`) filtra módulos y recursos. La tipografía Barlow se usa bajo licencia SIL OFL 1.1
+(`academico/web/fonts/OFL.txt`).
 
 ## Comandos útiles
 

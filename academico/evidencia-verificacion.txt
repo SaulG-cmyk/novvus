@@ -1,8 +1,8 @@
 # Evidencia de verificación del entorno académico
 
 Comando: `bash academico/verificar.sh`
-Commit verificado: `2ebb21f` (clon limpio de <https://github.com/SaulG-cmyk/novvus>)
-Fecha: 2 de diciembre de 2026
+Commit verificado: `d57d430` (clon limpio de <https://github.com/SaulG-cmyk/novvus>)
+Fecha: 3 de diciembre de 2026
 Entorno: WSL2 Ubuntu · Docker Engine 29.1.3 · Compose v2.40.3
 
 ```text
@@ -10,6 +10,8 @@ Entorno: WSL2 Ubuntu · Docker Engine 29.1.3 · Compose v2.40.3
    /modulos sin credenciales -> 401
 == health de la pasarela
 {"status":"ok","service":"gateway"}
+== interfaz web
+   interfaz y recursos estáticos -> 200
 == recursos por módulo
 auditorias      audits                 1 registros
 auditorias      audit_findings         0 registros
@@ -56,7 +58,13 @@ Comprobaciones adicionales:
 | `GET /modulos` sin credenciales | `401` |
 | `GET /modulos` con credenciales | `200` |
 | `GET /modulos` con contraseña incorrecta | `401` |
-| Interfaz web | `200` con formulario de acceso |
+| Interfaz web | `200` con el panel y los recursos estáticos (logotipos y Barlow) |
+| Tablero con datos reales | 368,198 MXN facturados · 13 facturas · 13 productos · 1 almacén · 1 candidato · 1 auditoría · 6 pasos |
+| Tabla de recursos | 13 facturas, 12 líneas y 6 pagos; cambio de recurso y vista JSON |
+| Buscador | Abre con la tecla `/` y filtra módulos y recursos |
+| Tema claro/oscuro | Alterna y persiste en `localStorage` (`novvus_tema`) |
+| Cierre de sesión | Limpia `sessionStorage` y vuelve al formulario de acceso |
+| Acceso en viewport de 390 px | Sin desbordamiento horizontal |
 | `docker compose down` + `up` | Totales sin cambios (13 facturas, 24 movimientos) |
 | Semilla repetida | Omitida por la marca `public.academico_seed` |
 | Pruebas del SDK | 23 aprobadas |

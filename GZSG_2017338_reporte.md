@@ -4,7 +4,7 @@
 **Materia:** Tecnologías Computacionales I (LINC49) · **Ciclo:** 2026B
 **Profesor:** Dr. J. Servin
 **Repositorio:** <https://github.com/SaulG-cmyk/novvus>
-**Fecha:** 1 de diciembre de 2026 · **Versión del documento:** 1.0
+**Fecha:** 3 de diciembre de 2026 · **Versión del documento:** 1.1
 
 ---
 
@@ -48,7 +48,7 @@ permisos y una integración por eventos, de modo que cada hecho de negocio se ca
 
 | Componente | Descripción | Estado |
 |---|---|---|
-| Interfaz web | Página estática con inicio de sesión y explorador de los 24 recursos | Operativa |
+| Interfaz web | Panel estático con acceso, tablero de totales, tablas por recurso, vista JSON y buscador | Operativa |
 | Pasarela | Firma HMAC, enrutamiento, autenticación básica y healthcheck | Operativa |
 | Módulos | Auditorías, automatización, facturación, inventario, logística, reclutamiento | Operativos |
 | Base de datos | PostgreSQL 16, un esquema por módulo, migraciones idempotentes | Operativa |
@@ -326,6 +326,7 @@ identidad. No hay alta de usuarios, roles ni recuperación de contraseña.
 | `GET /modulos` sin credenciales | `401` |
 | `GET /modulos` con credenciales | `200` con 6 módulos |
 | `verificar.sh` | `OK` |
+| Interfaz web | Acceso, tablero con totales, tablas por recurso, vista JSON, búsqueda y tema | `OK` |
 | Pipeline `CI` (corrida más reciente de `main`) | `success`: pruebas, construcción, levante y verificación |
 
 La salida completa se conserva en `academico/evidencia-verificacion.txt` y se reproduce con los
@@ -336,10 +337,14 @@ comandos del `README.md`. El historial público del pipeline está en
 
 1. Abrir `http://localhost:8081` e intentar entrar con una contraseña incorrecta: se muestra el
    error y no se cargan datos.
-2. Entrar con las credenciales de `.env`: aparecen las seis tarjetas con sus 24 recursos.
-3. Pulsar `GET audits` en auditorías: la respuesta incluye `http: 200`, los registros y el total.
-4. Apagar con `docker compose down` y volver a levantar: los totales se conservan.
-5. Ejecutar `docker compose down -v` y `up --build`: la base se reconstruye con la semilla.
+2. Entrar con las credenciales de `.env`: el tablero muestra los totales reales de los seis módulos
+   (368,198 MXN facturados, 13 facturas, 13 productos, 1 almacén, 1 candidato, 1 auditoría y 6 pasos).
+3. Abrir Facturación y recorrer sus recursos: la tabla muestra 13 facturas, 12 líneas y 6 pagos;
+   el botón `JSON` muestra la respuesta completa y `Copiar` la lleva al portapapeles.
+4. Usar el buscador con `/` para filtrar módulos o recursos; alternar el tema claro/oscuro y cerrar
+   sesión: la interfaz vuelve al acceso y limpia la sesión.
+5. Apagar con `docker compose down` y volver a levantar: los totales se conservan.
+6. Ejecutar `docker compose down -v` y `up --build`: la base se reconstruye con la semilla.
 
 ### 8.4 Alcance no cubierto
 
@@ -409,6 +414,7 @@ no es todavía un respaldo.
 | openpyxl | ≥3.1 | MIT | Exportación a Excel del SDK |
 | PostgreSQL | 16-alpine | PostgreSQL License | Base de datos |
 | nginx | 1.27-alpine | BSD-2-Clause | Interfaz estática y proxy |
+| Barlow | Regular, SemiBold y Bold | SIL OFL 1.1 | Tipografía de la interfaz (`academico/web/fonts`) |
 | Python | 3.12-slim | PSF-2.0 | Runtime de módulos y pasarela |
 
 **Código propio.** El SDK (`dev/sdk`) y los seis módulos (`dev/modules`) son código del proyecto;

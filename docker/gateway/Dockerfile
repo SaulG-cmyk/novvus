@@ -12,9 +12,12 @@ WORKDIR /app
 RUN pip install --no-cache-dir \
     "fastapi>=0.115,<1" \
     "httpx>=0.27,<1" \
-    "uvicorn>=0.30,<1"
+    "uvicorn>=0.30,<1" \
+    "psycopg[binary,pool]>=3.1,<4"
 
 COPY --chown=novvus:novvus academico/gateway.py /app/gateway.py
+COPY --chown=novvus:novvus academico/auth_core.py /app/auth_core.py
+COPY --chown=novvus:novvus academico/migrations-extra/seguridad /app/migrations-extra/seguridad
 USER novvus
 
 EXPOSE 8080

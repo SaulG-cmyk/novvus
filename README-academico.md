@@ -26,7 +26,7 @@ docker compose up --build
 Espera a que los seis módulos estén `healthy`. Después abre:
 
 - Interfaz web: <http://localhost:8081> — usuario `novvus`, contraseña `Novvus2026`.
-- API de la pasarela: <http://localhost:8080/modulos> — pide las mismas credenciales (HTTP Basic).
+- API de la pasarela: <http://localhost:8080/modulos> — inicia sesión en `POST /auth/login` y envía el token como `Authorization: Bearer`.
 
 Los valores están en `.env.example`; se pueden cambiar en `.env` antes del primer arranque.
 
@@ -44,22 +44,32 @@ docker compose down -v
 | `db-init` | construida | `docker/db-init/Dockerfile` | Crea `mod_<módulo>` y aplica las migraciones SQL. Idempotente. |
 | `seed` | construida | `docker/seed/Dockerfile` | Ejecuta `novvus seed` en los seis módulos. Se ejecuta una vez. |
 | `auditorias`, `automatizacion`, `facturacion`, `inventario`, `logistica`, `reclutamiento` | construidas | `docker/<módulo>/Dockerfile` | Cada módulo es un contenedor FastAPI independiente en el puerto interno 8100. |
-| `gateway` | construida | `docker/gateway/Dockerfile` | Firma las peticiones con HMAC, las enruta a `/api/<módulo>/…` y exige credenciales. |
+| `gateway` | construida | `docker/gateway/Dockerfile` | Identidad, sesiones, roles, auditoría, firma HMAC y enrutamiento a `/api/<módulo>/…`. |
 | `web` | construida | `docker/web/Dockerfile` | Interfaz estática y proxy inverso de `/api/` y `/modulos`. |
 
 Todos los servicios comparten la red `backend`. La base de datos no publica puertos: solo es
 accesible desde la red. Las variables de entorno se leen de `.env`; el compose falla con un
 mensaje claro si falta alguna (`${VAR:?}`).
 
-## Autenticación de demostración
+## Identidad, roles y sesiones
 
-No hay usuarios por rol ni sesiones del núcleo comercial. La pasarela valida un único par
-usuario/contraseña (`WEB_USER`, `WEB_PASSWORD`) con comparación en tiempo constante y responde
-`401` a `/modulos` y `/api/*` sin credenciales. La interfaz pide esas credenciales al entrar y
-las guarda en `sessionStorage`; el navegador las envía en cada petición.
+La edición empresarial sustituye el par fijo de la demo por usuarios reales:
 
-Esto es suficiente para la demostración, pero **no** es un sistema de identidad: no hay
-registro, recuperación ni permisos por usuario. En producción ese papel lo cubre el núcleo.
+- **Contraseñas** con hash scrypt, sal aleatoria y parámetros versionados. Nunca se guardan en claro.
+- **Sesiones opacas**: el token viaja en `Authorization: Bearer`; en PostgreSQL solo queda su hash SHA-256, con fecha de expiración.
+- **Roles** con permisos por módulo: `admin`, `finanzas`, `almacen`, `rrhh`, `auditor` y `lectura`. La pasarela filtra `/modulos`, exige `read`/`write` en `/api/*` y devuelve `403` cuando el rol no alcanza.
+- **Bitácora** en `academico.audit_log`: accesos, cambios, permisos denegados, límites y errores.
+- **Límites** de intentos de acceso y de peticiones por usuario.
+- **Administración** desde la interfaz: alta de usuarios, cambio de rol, activación/desactivación y consulta de la bitácora. Solo el rol `admin` ve esa sección.
+
+En el primer arranque, `WEB_USER` y `WEB_PASSWORD` crean el administrador inicial. Después, ese
+usuario puede crear las demás cuentas desde **Administración → Usuarios**. El cambio de contraseña
+propia está en el menú de la cuenta.
+
+La autenticación HTTP Basic de la entrega académica queda disponible solo si se activa
+`NOVVUS_LEGACY_BASIC=true`; por omisión está desactivada. Para producción faltan todavía
+recuperación de contraseña por correo, MFA/SSO, cookies `HttpOnly` con CSRF y aislamiento
+multiempresa.
 
 ## Verificación
 
@@ -67,13 +77,20 @@ registro, recuperación ni permisos por usuario. En producción ese papel lo cub
 bash academico/verificar.sh
 ```
 
-Comprueba el `401` sin credenciales, recorre los 24 recursos, suma sus registros y lista los
-esquemas de PostgreSQL. Además:
+Comprueba el `401` sin credenciales, inicia sesión real, valida el perfil y los permisos de
+administrador, recorre los 24 recursos, suma sus registros y lista los esquemas de PostgreSQL.
+Además:
 
 ```bash
 docker compose ps
 curl -fsS http://localhost:8080/health
-curl -fsS -u novvus:Novvus2026 'http://localhost:8080/api/auditorias/audits?limit=3&with_total=true'
+TOKEN=$(curl -fsS -H 'Content-Type: application/json' \
+  -d '{"username":"novvus","password":"Novvus2026"}' \
+  http://localhost:8080/auth/login \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+curl -fsS -H "Authorization: Bearer $TOKEN" \
+  'http://localhost:8080/api/auditorias/audits?limit=3&with_total=true'
+curl -fsS -X POST -H "Authorization: Bearer $TOKEN" http://localhost:8080/auth/logout
 docker compose exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dn"'
 ```
 
@@ -111,8 +128,8 @@ docker compose down -v       # borra también la base
 
 Esta capa es un ejercicio de Docker, no un clon del núcleo comercial:
 
-- Un solo usuario de demostración, sin permisos por rol: la pasarela usa una organización fija
-  y concede `*`.
+- Una sola organización (`NOVVUS_ORG_ID`): hay roles y permisos, pero no onboarding ni
+  aislamiento multiempresa.
 - No hay eventos entre módulos ni modo agente.
 - No se incluyen los módulos base `crm` y `projects`; sí los seis módulos propios del proyecto.
 - El módulo `automatizacion` declara `Notification` pero no trae su migración: se añade una

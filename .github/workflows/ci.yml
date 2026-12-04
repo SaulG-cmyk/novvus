@@ -37,8 +37,10 @@ jobs:
             echo "== $dir"
             (cd "$dir" && pytest -q)
           done
+      - name: Pruebas de identidad y permisos
+        run: pytest -q academico/tests
       - name: Revisión de estilo de la capa académica
-        run: ruff check academico/gateway.py dev/sdk/tests
+        run: ruff check academico/gateway.py academico/auth_core.py academico/tests dev/sdk/tests
 
   humo:
     name: Construir y levantar el stack

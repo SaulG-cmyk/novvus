@@ -14,7 +14,6 @@ if [ -f .env ]; then
 fi
 
 BASE="${BASE_URL:-http://localhost:${API_PORT:-8080}}"
-AUTH=(-u "${WEB_USER:-novvus}:${WEB_PASSWORD:-Novvus2026}")
 
 echo "== la API exige credenciales"
 codigo="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/modulos")"
@@ -23,6 +22,50 @@ if [ "$codigo" != "401" ]; then
   exit 1
 fi
 echo "   /modulos sin credenciales -> 401"
+
+if [ "${NOVVUS_LEGACY_BASIC:-false}" != "true" ]; then
+  codigo="$(curl -s -o /dev/null -w '%{http_code}' \
+    -u "${WEB_USER:-novvus}:${WEB_PASSWORD:-Novvus2026}" "$BASE/modulos")"
+  if [ "$codigo" != "401" ]; then
+    echo "ERROR: Basic respondió $codigo con NOVVUS_LEGACY_BASIC=false (se esperaba 401)" >&2
+    exit 1
+  fi
+  echo "   Basic desactivado -> 401"
+fi
+
+echo "== inicio de sesión"
+login_json="$(python3 - <<'PY'
+import json
+import os
+print(json.dumps({
+    "username": os.environ.get("WEB_USER", "novvus"),
+    "password": os.environ.get("WEB_PASSWORD", "Novvus2026"),
+    "remember": False,
+}))
+PY
+)"
+login_body="$(curl -fsS -H 'Content-Type: application/json' -d "$login_json" "$BASE/auth/login")"
+TOKEN="$(printf '%s' "$login_body" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')"
+if [ -z "$TOKEN" ]; then
+  echo "ERROR: /auth/login no devolvió un token" >&2
+  exit 1
+fi
+AUTH=(-H "Authorization: Bearer $TOKEN")
+cerrar_sesion() {
+  curl -fsS -X POST "${AUTH[@]}" "$BASE/auth/logout" >/dev/null 2>&1 || true
+}
+trap cerrar_sesion EXIT
+echo "   sesión iniciada con ${WEB_USER:-novvus}"
+
+echo "== perfil y permisos"
+curl -fsS "${AUTH[@]}" "$BASE/auth/me" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); u=d["user"]; print("   " + u["username"] + " · " + u["role"] + " · " + str(len(d["modules"])) + " módulos"); assert u["role"] == "admin", "se esperaba rol admin"'
+
+echo "== administración"
+curl -fsS "${AUTH[@]}" "$BASE/admin/users" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print("   " + str(len(d["items"])) + " usuarios en la organización")'
+curl -fsS "${AUTH[@]}" "$BASE/admin/audit?limit=5" \
+  | python3 -c 'import json,sys; d=json.load(sys.stdin); print("   " + str(len(d["items"])) + " eventos recientes en la bitácora")'
 
 echo "== health de la pasarela"
 curl -fsS "$BASE/health"; echo

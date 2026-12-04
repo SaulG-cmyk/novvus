@@ -150,10 +150,16 @@ services:
       NOVVUS_ORG_ID: ${NOVVUS_ORG_ID:?}
       NOVVUS_USER_ID: ${NOVVUS_USER_ID:?}
       NOVVUS_PERMS: ${NOVVUS_PERMS:-*}
+      NOVVUS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      NOVVUS_SESSION_HOURS: ${NOVVUS_SESSION_HOURS:-12}
+      NOVVUS_REMEMBER_DAYS: ${NOVVUS_REMEMBER_DAYS:-30}
+      NOVVUS_LEGACY_BASIC: ${NOVVUS_LEGACY_BASIC:-false}
       WEB_USER: ${WEB_USER:?}
       WEB_PASSWORD: ${WEB_PASSWORD:?}
     restart: unless-stopped
     depends_on:
+      postgres:
+        condition: service_healthy
       auditorias:
         condition: service_healthy
       automatizacion:

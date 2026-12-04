@@ -683,6 +683,7 @@
     .modulo-info strong { display: block; margin-bottom: 1px; font-size: 13px; font-weight: 600; }
     .modulo-info span { display: block; font-size: 10.5px; color: var(--tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .modulo-flecha { width: 15px; height: 15px; flex: 0 0 15px; color: var(--tenue-2); transition: color .14s ease, transform .14s ease; }
+    .modulo-flecha svg { width: 15px; height: 15px; }
     .modulo-card:hover .modulo-flecha { color: var(--texto); transform: translateX(2px); }
     .color-azul { color: var(--azul); border-color: color-mix(in srgb, var(--azul) 28%, var(--borde)); }
     .color-verde { color: var(--verde); border-color: color-mix(in srgb, var(--verde) 28%, var(--borde)); }
@@ -985,6 +986,63 @@
       line-height: 15px;
       color: var(--tenue);
     }
+    /* ---------- Administración empresarial ---------- */
+    .admin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 14px; }
+    .admin-tabs .chip-recurso { height: 28px; padding: 0 11px; }
+    .admin-acciones { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-primario {
+      height: 32px;
+      padding: 0 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--texto);
+      border-radius: var(--radio);
+      background: var(--texto);
+      color: var(--fondo);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: filter .13s ease, opacity .13s ease;
+    }
+    .btn-primario:hover { filter: brightness(1.07); }
+    .btn-primario:disabled { opacity: .55; cursor: default; filter: none; }
+    .btn-primario svg { width: 14px; height: 14px; }
+    .tabla-acciones { display: flex; align-items: center; gap: 4px; }
+    .accion.chica { height: 24px; padding: 0 7px; font-size: 10px; }
+    .accion.peligro:hover { color: var(--error-t); border-color: var(--error-d); background: var(--error-b); }
+    .form-cuenta { display: grid; gap: 12px; padding: 15px; overflow-y: auto; min-height: 0; }
+    .form-cuenta .fila { display: grid; gap: 5px; }
+    .form-cuenta label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+      color: var(--tenue);
+    }
+    .form-cuenta input,
+    .form-cuenta select {
+      width: 100%;
+      height: 38px;
+      padding: 0 11px;
+      border: 1px solid var(--borde-fuerte);
+      border-radius: var(--radio);
+      background: var(--panel-2);
+      color: var(--texto);
+      font: inherit;
+      font-size: 12.5px;
+    }
+    .form-cuenta input:focus,
+    .form-cuenta select:focus { outline: none; border-color: var(--texto-2); }
+    .form-cuenta input:disabled { opacity: .6; }
+    .form-cuenta .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-cuenta .nota { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--tenue-2); }
+    .form-cuenta .error { margin: 0; font-size: 11px; color: var(--error-t); }
+    .form-cuenta .marcar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--texto-2); }
+    .form-cuenta .marcar input { width: 15px; height: 15px; }
+    .modal-pie.acciones { justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 15px; }
+    @media (max-width: 640px) {
+      .form-cuenta .dos { grid-template-columns: 1fr; }
+    }
     .estado-cuerpo { padding: 14px 15px 16px; overflow-y: auto; }
     .estado-lista { border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
     .estado-fila {
@@ -1098,6 +1156,9 @@
       .panel-cab { align-items: flex-start; }
       .panel-acciones { width: 100%; margin-left: 0; }
       .modal-pie { display: none; }
+      .modal-pie.acciones, .modal-pie.modal-pie-acciones { display: flex; }
+      .modal-pie.modal-pie-acciones { justify-content: flex-end; padding: 9px 12px; }
+      .modal-pie.modal-pie-acciones > span { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
@@ -1213,9 +1274,12 @@
             <button class="avatar" id="avatar" type="button" aria-haspopup="menu" aria-expanded="false" title="Cuenta">A</button>
             <div class="menu-usuario" id="menu-usuario" role="menu" hidden>
               <div class="menu-usuario-cab">
-                <strong>Administrador</strong>
+                <strong id="menu-usuario-nombre">Administrador</strong>
                 <span id="menu-usuario-sesion">Sesión de demostración</span>
               </div>
+              <button id="cuenta-menu" type="button" role="menuitem"><svg><use href="#i-users"/></svg>Mi cuenta y contraseña</button>
+              <button id="admin-usuarios-menu" type="button" role="menuitem" hidden><svg><use href="#i-userplus"/></svg>Administrar usuarios</button>
+              <button id="admin-bitacora-menu" type="button" role="menuitem" hidden><svg><use href="#i-audit"/></svg>Ver bitácora</button>
               <button id="salir-menu" type="button" role="menuitem"><svg><use href="#i-logout"/></svg>Cerrar sesión</button>
             </div>
           </div>
@@ -1236,6 +1300,11 @@
             <button class="nav-item" type="button" data-nav="estado"><svg><use href="#i-info"/></svg><span class="nav-texto">Estado del entorno</span></button>
             <p class="nav-seccion">Módulos</p>
             <div id="nav-modulos"></div>
+            <p class="nav-seccion" id="nav-admin-titulo" hidden>Administración</p>
+            <div id="nav-admin" hidden>
+              <button class="nav-item" type="button" data-admin="usuarios"><svg><use href="#i-users"/></svg><span class="nav-texto">Usuarios</span></button>
+              <button class="nav-item" type="button" data-admin="bitacora"><svg><use href="#i-audit"/></svg><span class="nav-texto">Bitácora</span></button>
+            </div>
           </nav>
           <div class="sidebar-pie">
             <div class="sesion">
@@ -1369,6 +1438,58 @@
               <span id="pie-modulo-codigo">—</span>
             </div>
           </section>
+
+          <section class="vista" id="vista-admin" hidden>
+            <button class="volver" id="btn-volver-admin" type="button"><svg><use href="#i-arrow-left"/></svg>Volver al inicio</button>
+            <p class="miga">Vista general <span>/</span> Administración <span>/</span> <b id="miga-admin">Usuarios</b></p>
+            <div class="cabecera">
+              <div>
+                <h1 id="admin-titulo">Usuarios</h1>
+                <p id="admin-desc">Cuentas, roles y permisos de la organización.</p>
+              </div>
+              <div class="admin-acciones">
+                <button class="btn-secundario" id="btn-admin-refrescar" type="button"><svg><use href="#i-refresh"/></svg>Actualizar</button>
+                <button class="btn-primario" id="btn-admin-nuevo" type="button" hidden><svg><use href="#i-userplus"/></svg>Nuevo usuario</button>
+              </div>
+            </div>
+            <div class="admin-tabs" role="tablist" aria-label="Secciones de administración">
+              <button class="chip-recurso" type="button" role="tab" data-admin-tab="usuarios" aria-selected="true">Usuarios</button>
+              <button class="chip-recurso" type="button" role="tab" data-admin-tab="bitacora" aria-selected="false">Bitácora</button>
+            </div>
+            <section class="panel">
+              <div class="panel-cab">
+                <div>
+                  <h3 id="admin-panel-titulo">Usuarios de la organización</h3>
+                  <code class="codigo" id="admin-panel-codigo">GET /admin/users</code>
+                </div>
+                <div class="panel-acciones">
+                  <span class="panel-conteo" id="admin-conteo">—</span>
+                </div>
+              </div>
+              <div class="cargando-panel" id="admin-cargando" hidden><span class="spinner"></span>Cargando administración…</div>
+              <div class="vacio" id="admin-error" hidden>
+                <svg><use href="#i-alert"/></svg>
+                <strong>No se pudo cargar la administración</strong>
+                <p id="admin-error-texto">Revisa que el stack siga levantado y vuelve a intentarlo.</p>
+                <button class="btn-secundario" id="btn-admin-reintentar" type="button"><svg><use href="#i-refresh"/></svg>Reintentar</button>
+              </div>
+              <div class="vacio" id="admin-vacio" hidden>
+                <svg><use href="#i-database"/></svg>
+                <strong>Sin registros</strong>
+                <p>No hay información que mostrar en esta sección.</p>
+              </div>
+              <div class="tabla-envoltura" id="admin-tabla-envoltura" hidden>
+                <table>
+                  <thead id="admin-cabecera"></thead>
+                  <tbody id="admin-cuerpo"></tbody>
+                </table>
+              </div>
+            </section>
+            <div class="pie">
+              <span id="pie-admin">Administración de la organización</span>
+              <span>Roles · sesiones · auditoría</span>
+            </div>
+          </section>
         </main>
 
         <aside class="tools" aria-label="Herramientas">
@@ -1438,15 +1559,123 @@
     </div>
   </div>
 
+  <!-- ==================== Mi cuenta ==================== -->
+  <div class="modal" id="modal-cuenta" hidden>
+    <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="titulo-cuenta">
+      <div class="modal-cab">
+        <h2 id="titulo-cuenta">Mi cuenta</h2>
+        <button class="icon-btn" id="cerrar-cuenta" type="button" title="Cerrar" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <form class="form-cuenta" id="form-cuenta" novalidate>
+        <p class="nota" id="cuenta-resumen">—</p>
+        <div class="fila">
+          <label for="cuenta-actual">Contraseña actual</label>
+          <input id="cuenta-actual" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="dos">
+          <div class="fila">
+            <label for="cuenta-nueva">Contraseña nueva</label>
+            <input id="cuenta-nueva" type="password" autocomplete="new-password" required>
+          </div>
+          <div class="fila">
+            <label for="cuenta-repetir">Repetir contraseña</label>
+            <input id="cuenta-repetir" type="password" autocomplete="new-password" required>
+          </div>
+        </div>
+        <p class="nota">Mínimo 10 caracteres, con al menos una letra y un número. Al cambiarla se cierran las demás sesiones.</p>
+        <p class="error" id="cuenta-error" hidden></p>
+      </form>
+      <div class="modal-pie acciones">
+        <button class="btn-secundario" id="cancelar-cuenta" type="button">Cancelar</button>
+        <button class="btn-primario" id="cuenta-guardar" type="submit" form="form-cuenta">Cambiar contraseña</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Usuario (alta y edición) ==================== -->
+  <div class="modal" id="modal-usuario" hidden>
+    <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="titulo-usuario">
+      <div class="modal-cab">
+        <h2 id="titulo-usuario">Nuevo usuario</h2>
+        <button class="icon-btn" id="cerrar-usuario" type="button" title="Cerrar" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <form class="form-cuenta" id="form-usuario" novalidate>
+        <div class="dos">
+          <div class="fila">
+            <label for="fu-usuario">Usuario</label>
+            <input id="fu-usuario" type="text" autocomplete="off" spellcheck="false" minlength="3" maxlength="40" required>
+          </div>
+          <div class="fila">
+            <label for="fu-rol">Rol</label>
+            <select id="fu-rol" required>
+              <option value="admin">Administrador</option>
+              <option value="finanzas">Finanzas</option>
+              <option value="almacen">Almacén</option>
+              <option value="rrhh">Recursos Humanos</option>
+              <option value="auditor">Auditoría</option>
+              <option value="lectura">Solo lectura</option>
+            </select>
+          </div>
+        </div>
+        <div class="fila">
+          <label for="fu-nombre">Nombre para mostrar</label>
+          <input id="fu-nombre" type="text" autocomplete="off" maxlength="120" required>
+        </div>
+        <div class="fila">
+          <label for="fu-correo">Correo</label>
+          <input id="fu-correo" type="email" autocomplete="off" spellcheck="false" maxlength="200" required>
+        </div>
+        <div class="fila">
+          <label for="fu-clave">Contraseña</label>
+          <input id="fu-clave" type="password" autocomplete="new-password">
+        </div>
+        <p class="nota" id="fu-clave-ayuda">Mínimo 10 caracteres, con al menos una letra y un número.</p>
+        <label class="marcar" id="fu-activo-fila" for="fu-activo" hidden>
+          <input id="fu-activo" type="checkbox">
+          <span>Usuario activo (puede iniciar sesión)</span>
+        </label>
+        <p class="error" id="fu-error" hidden></p>
+      </form>
+      <div class="modal-pie acciones">
+        <button class="btn-secundario" id="cancelar-usuario" type="button">Cancelar</button>
+        <button class="btn-primario" id="fu-guardar" type="submit" form="form-usuario">Guardar usuario</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" hidden></div>
 
   <script>
     'use strict';
 
     const CLAVE_SESION = 'novvus_auth';
+    const CLAVE_SESION_LOCAL = 'novvus_auth_persistente';
     const CLAVE_USUARIO = 'novvus_usuario';
     const CLAVE_USUARIO_SESION = 'novvus_usuario_sesion';
     const CLAVE_TEMA = 'novvus_tema';
+    const ROLES_ETIQUETA = {
+      admin: 'Administrador',
+      finanzas: 'Finanzas',
+      almacen: 'Almacén',
+      rrhh: 'Recursos Humanos',
+      auditor: 'Auditoría',
+      lectura: 'Solo lectura'
+    };
+    const ACCION_ETIQUETA = {
+      login: 'Inicio de sesión',
+      logout: 'Cierre de sesión',
+      login_fallido: 'Intento fallido',
+      login_bloqueado: 'Acceso bloqueado',
+      login_inactivo: 'Usuario inactivo',
+      lectura: 'Consulta',
+      escritura: 'Escritura',
+      permiso_denegado: 'Permiso denegado',
+      limite_api: 'Límite de peticiones',
+      error_modulo: 'Error de módulo',
+      usuario_creado: 'Usuario creado',
+      usuario_actualizado: 'Usuario actualizado',
+      password_cambio: 'Contraseña cambiada'
+    };
 
     const $ = (selector, raiz = document) => raiz.querySelector(selector);
     const $$ = (selector, raiz = document) => Array.from(raiz.querySelectorAll(selector));
@@ -1593,9 +1822,28 @@
     const toast = $('#toast');
     const menuUsuario = $('#menu-usuario');
     const avatar = $('#avatar');
+    const vistaAdmin = $('#vista-admin');
+    const navAdmin = $('#nav-admin');
+    const navAdminTitulo = $('#nav-admin-titulo');
+    const btnAdminNuevo = $('#btn-admin-nuevo');
+    const adminCargando = $('#admin-cargando');
+    const adminError = $('#admin-error');
+    const adminErrorTexto = $('#admin-error-texto');
+    const adminVacio = $('#admin-vacio');
+    const adminTabla = $('#admin-tabla-envoltura');
+    const adminCabecera = $('#admin-cabecera');
+    const adminCuerpo = $('#admin-cuerpo');
+    const adminConteo = $('#admin-conteo');
+    const modalCuenta = $('#modal-cuenta');
+    const formularioCuenta = $('#form-cuenta');
+    const cuentaError = $('#cuenta-error');
+    const modalUsuario = $('#modal-usuario');
+    const formularioUsuario = $('#form-usuario');
+    const usuarioError = $('#fu-error');
 
-    let credenciales = sessionStorage.getItem(CLAVE_SESION) || '';
-    let usuarioActual = sessionStorage.getItem(CLAVE_USUARIO_SESION) || 'novvus';
+    let token = sessionStorage.getItem(CLAVE_SESION) || localStorage.getItem(CLAVE_SESION_LOCAL) || '';
+    let perfilUsuario = null;
+    let usuarioActual = sessionStorage.getItem(CLAVE_USUARIO_SESION) || '';
     let modulos = {};
     let totales = {};
     let vistaActual = 'inicio';
@@ -1609,6 +1857,10 @@
     let temporizadorToast = null;
     let entradasBusqueda = [];
     let indiceBusqueda = -1;
+    let adminTab = 'usuarios';
+    let adminPeticion = 0;
+    let usuarioEditando = null;
+    let guardandoUsuario = false;
 
     function icono(nombre) {
       return `<svg aria-hidden="true"><use href="#i-${nombre}"></use></svg>`;
@@ -1674,10 +1926,24 @@
     function actualizarFechaMiga() {
       fechaMiga.textContent = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
     }
+    function nombreVisible() {
+      if (perfilUsuario) return perfilUsuario.display_name || perfilUsuario.username;
+      return usuarioActual || 'Usuario';
+    }
+    function rolVisible() {
+      return ROLES_ETIQUETA[perfilUsuario?.role] || 'Usuario';
+    }
+    function esAdminActual() {
+      return perfilUsuario?.role === 'admin';
+    }
+    function iniciales() {
+      const partes = nombreVisible().trim().split(/\s+/).slice(0, 2);
+      return partes.map(parte => parte.charAt(0).toUpperCase()).join('') || 'N';
+    }
     function actualizarSaludo() {
       const hora = new Date().getHours();
       const momento = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
-      saludo.textContent = `${momento}, Administrador`;
+      saludo.textContent = `${momento}, ${nombreVisible()}`;
     }
 
     /* ---------- Sesión ---------- */
@@ -1701,30 +1967,56 @@
       }, 40);
     }
     function limpiarSesion() {
-      credenciales = '';
+      token = '';
+      perfilUsuario = null;
+      usuarioActual = '';
       sessionStorage.removeItem(CLAVE_SESION);
+      localStorage.removeItem(CLAVE_SESION_LOCAL);
       sessionStorage.removeItem(CLAVE_USUARIO_SESION);
       modulos = {};
       totales = {};
       datosActuales = null;
       moduloActual = null;
       recursoActual = null;
+      cargandoInicio = false;
+      adminPeticion++;
       peticionRecurso++;
     }
+    function cabeceras(extra = {}) {
+      const salida = { Accept: 'application/json', ...extra };
+      if (token) salida.Authorization = 'Bearer ' + token;
+      return salida;
+    }
     function cerrarSesion(mensaje) {
+      if (token) {
+        fetch('/auth/logout', {
+          method: 'POST',
+          headers: cabeceras(),
+          cache: 'no-store'
+        }).catch(() => { /* la sesión local se cierra de todos modos */ });
+      }
       limpiarSesion();
       mostrarLogin(mensaje);
     }
     async function validarSesion() {
-      if (!credenciales) {
+      if (!token) {
         mostrarLogin();
         return;
       }
       try {
-        const respuesta = await fetch('/modulos', {
-          headers: { Authorization: credenciales, Accept: 'application/json' },
-          cache: 'no-store'
-        });
+        let respuesta = await fetch('/auth/me', { headers: cabeceras(), cache: 'no-store' });
+        if (respuesta.status === 401) {
+          limpiarSesion();
+          mostrarLogin('La sesión expiró. Vuelve a entrar.');
+          return;
+        }
+        if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+        const datos = await respuesta.json();
+        perfilUsuario = datos.user;
+        usuarioActual = datos.user.username;
+        sessionStorage.setItem(CLAVE_USUARIO_SESION, usuarioActual);
+
+        respuesta = await fetch('/modulos', { headers: cabeceras(), cache: 'no-store' });
         if (respuesta.status === 401) {
           limpiarSesion();
           mostrarLogin('La sesión expiró. Vuelve a entrar.');
@@ -1740,30 +2032,57 @@
       loginError.hidden = true;
       btnEntrar.disabled = true;
       btnEntrar.textContent = 'Entrando…';
-      const basico = 'Basic ' + btoa(usuario + ':' + clave);
       try {
-        const respuesta = await fetch('/modulos', {
-          headers: { Authorization: basico, Accept: 'application/json' },
+        const respuesta = await fetch('/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            username: usuario,
+            password: clave,
+            remember: recordarInput.checked
+          }),
           cache: 'no-store'
         });
-        if (respuesta.status === 401) {
-          loginError.textContent = 'Usuario o contraseña incorrectos. Revisa los valores de .env.';
+        let cuerpo = null;
+        try { cuerpo = await respuesta.json(); } catch (fallo) { /* respuesta sin JSON */ }
+
+        if (!respuesta.ok) {
+          let mensaje = cuerpo?.detail || 'No se pudo iniciar sesión.';
+          if (respuesta.status === 401) mensaje = 'Usuario o contraseña incorrectos.';
+          if (respuesta.status === 403) mensaje = cuerpo?.detail || 'El usuario está desactivado.';
+          if (respuesta.status === 429) mensaje = cuerpo?.detail || 'Demasiados intentos. Espera unos minutos.';
+          loginError.textContent = mensaje;
           loginError.hidden = false;
-          claveInput.select();
+          if (respuesta.status === 401) claveInput.select();
           return;
         }
-        if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
-        const datos = await respuesta.json();
-        credenciales = basico;
-        usuarioActual = usuario;
-        sessionStorage.setItem(CLAVE_SESION, basico);
-        sessionStorage.setItem(CLAVE_USUARIO_SESION, usuario);
-        if (recordarInput.checked) localStorage.setItem(CLAVE_USUARIO, usuario);
-        else localStorage.removeItem(CLAVE_USUARIO);
+
+        token = cuerpo.token;
+        perfilUsuario = cuerpo.user;
+        usuarioActual = cuerpo.user.username;
+        sessionStorage.setItem(CLAVE_SESION, token);
+        sessionStorage.setItem(CLAVE_USUARIO_SESION, usuarioActual);
+        if (recordarInput.checked) {
+          localStorage.setItem(CLAVE_SESION_LOCAL, token);
+          localStorage.setItem(CLAVE_USUARIO, usuario);
+        } else {
+          localStorage.removeItem(CLAVE_SESION_LOCAL);
+          localStorage.removeItem(CLAVE_USUARIO);
+        }
         claveInput.value = '';
-        iniciarApp(datos);
+
+        const respuestaModulos = await fetch('/modulos', {
+          headers: cabeceras(),
+          cache: 'no-store'
+        });
+        if (!respuestaModulos.ok) throw new Error('No se pudieron cargar los módulos de tu rol.');
+        iniciarApp(await respuestaModulos.json());
       } catch (fallo) {
-        loginError.textContent = 'No se pudo conectar con la pasarela. Revisa que el stack esté levantado.';
+        token = '';
+        perfilUsuario = null;
+        loginError.textContent = fallo?.message && !String(fallo.message).startsWith('HTTP')
+          ? fallo.message
+          : 'No se pudo conectar con la pasarela. Revisa que el stack esté levantado.';
         loginError.hidden = false;
       } finally {
         btnEntrar.disabled = false;
@@ -1775,9 +2094,19 @@
       modulos = datos || {};
       pantallaLogin.hidden = true;
       app.hidden = false;
-      document.title = 'Novvus · panel académico';
+      document.title = 'Novvus · panel empresarial';
+      const nombre = nombreVisible();
       $('#sesion-usuario').textContent = usuarioActual;
-      $('#menu-usuario-sesion').textContent = usuarioActual + ' · sesión local';
+      $$('.sesion-texto small').forEach(nodo => { nodo.textContent = rolVisible(); });
+      $('#menu-usuario-nombre').textContent = nombre;
+      $('#menu-usuario-sesion').textContent = `@${usuarioActual} · ${rolVisible()}`;
+      avatar.textContent = iniciales();
+      avatar.title = `${nombre} · ${rolVisible()}`;
+      $$('.avatar.chico').forEach(nodo => { nodo.textContent = iniciales(); });
+      navAdmin.hidden = !esAdminActual();
+      navAdminTitulo.hidden = !esAdminActual();
+      $('#admin-usuarios-menu').hidden = !esAdminActual();
+      $('#admin-bitacora-menu').hidden = !esAdminActual();
       actualizarSaludo();
       actualizarFechaMiga();
       actualizarPie();
@@ -1796,16 +2125,20 @@
     /* ---------- Navegación ---------- */
     function marcarActivo() {
       const enModulo = Boolean(moduloActual);
-      $('#rail-inicio').classList.toggle('activo', !enModulo);
+      const enAdmin = vistaActual === 'admin';
+      $('#rail-inicio').classList.toggle('activo', !enModulo && !enAdmin);
       $$('#rail-modulos .rail-btn').forEach(boton => {
         boton.classList.toggle('activo', boton.dataset.modulo === moduloActual);
       });
       $$('.nav-item[data-nav]').forEach(boton => {
         const destino = boton.dataset.nav;
-        boton.classList.toggle('activo', destino === (enModulo ? 'modulos' : 'inicio'));
+        boton.classList.toggle('activo', destino === (enModulo ? 'modulos' : enAdmin ? 'admin' : 'inicio'));
       });
       $$('#nav-modulos .nav-item').forEach(boton => {
         boton.classList.toggle('activo', boton.dataset.modulo === moduloActual);
+      });
+      $$('#nav-admin .nav-item').forEach(boton => {
+        boton.classList.toggle('activo', enAdmin && boton.dataset.admin === adminTab);
       });
     }
 
@@ -1858,7 +2191,9 @@
       recursoActual = null;
       vistaActual = 'inicio';
       peticionRecurso++;
+      adminPeticion++;
       $('#vista-modulo').hidden = true;
+      $('#vista-admin').hidden = true;
       $('#vista-inicio').hidden = false;
       $('#sidebar-vista').textContent = 'Inicio';
       marcarActivo();
@@ -1882,7 +2217,9 @@
       if (!info || !meta) return;
       moduloActual = clave;
       vistaActual = 'modulo';
+      adminPeticion++;
       $('#vista-inicio').hidden = true;
+      $('#vista-admin').hidden = true;
       $('#vista-modulo').hidden = false;
       $('#miga-modulo').textContent = meta.nombre.toUpperCase();
       $('#modulo-titulo').textContent = meta.nombre;
@@ -1897,6 +2234,244 @@
       pintarChips(info.recursos, elegido);
       contenido.scrollTop = 0;
       cargarRecurso(clave, elegido);
+    }
+
+    /* ---------- Administración ---------- */
+    function pintarAdminCabecera() {
+      const usuarios = adminTab === 'usuarios';
+      $('#miga-admin').textContent = usuarios ? 'Usuarios' : 'Bitácora';
+      $('#admin-titulo').textContent = usuarios ? 'Usuarios' : 'Bitácora';
+      $('#admin-desc').textContent = usuarios
+        ? 'Cuentas, roles y permisos de la organización.'
+        : 'Registro de accesos, cambios y permisos denegados.';
+      $('#admin-panel-titulo').textContent = usuarios
+        ? 'Usuarios de la organización'
+        : 'Últimos eventos de auditoría';
+      $('#admin-panel-codigo').textContent = usuarios ? 'GET /admin/users' : 'GET /admin/audit';
+      $('#pie-admin').textContent = usuarios
+        ? 'Altas, roles y estado de las cuentas'
+        : 'Trazabilidad de la organización';
+      btnAdminNuevo.hidden = !usuarios;
+      $$('[data-admin-tab]').forEach(boton => {
+        const activo = boton.dataset.adminTab === adminTab;
+        boton.classList.toggle('activo', activo);
+        boton.setAttribute('aria-selected', activo ? 'true' : 'false');
+      });
+    }
+
+    function irAdmin(tab = 'usuarios') {
+      if (!esAdminActual()) return;
+      adminTab = tab === 'bitacora' ? 'bitacora' : 'usuarios';
+      moduloActual = null;
+      recursoActual = null;
+      vistaActual = 'admin';
+      peticionRecurso++;
+      $('#vista-inicio').hidden = true;
+      $('#vista-modulo').hidden = true;
+      vistaAdmin.hidden = false;
+      $('#sidebar-vista').textContent = 'Administración';
+      document.title = 'Novvus · administración';
+      pintarAdminCabecera();
+      marcarActivo();
+      contenido.scrollTop = 0;
+      cargarAdmin();
+    }
+
+    function celdaTexto(fila, texto, clase) {
+      const celda = document.createElement('td');
+      celda.textContent = texto === null || texto === undefined || texto === '' ? '—' : String(texto);
+      if (clase) celda.className = clase;
+      fila.appendChild(celda);
+      return celda;
+    }
+
+    function celdaEstado(fila, texto, clase) {
+      const celda = document.createElement('td');
+      const chip = document.createElement('span');
+      chip.className = 'chip-estado estado-' + clase;
+      chip.textContent = texto;
+      celda.appendChild(chip);
+      fila.appendChild(celda);
+      return celda;
+    }
+
+    function pintarCabeceraAdmin(columnas) {
+      adminCabecera.innerHTML = '';
+      const fila = document.createElement('tr');
+      columnas.forEach(texto => {
+        const celda = document.createElement('th');
+        celda.textContent = texto;
+        fila.appendChild(celda);
+      });
+      adminCabecera.appendChild(fila);
+    }
+
+    function pintarUsuarios(items) {
+      pintarCabeceraAdmin(['Usuario', 'Nombre', 'Correo', 'Rol', 'Estado', 'Último acceso', 'Acciones']);
+      adminCuerpo.innerHTML = '';
+      items.forEach(usuario => {
+        const fila = document.createElement('tr');
+        celdaTexto(fila, usuario.username, 'num');
+        celdaTexto(fila, usuario.display_name);
+        celdaTexto(fila, usuario.email);
+        celdaTexto(fila, ROLES_ETIQUETA[usuario.role] || usuario.role);
+        celdaEstado(fila, usuario.is_active ? 'Activo' : 'Inactivo', usuario.is_active ? 'ok' : 'neutro');
+        celdaTexto(fila, usuario.last_login_at ? fmtFecha(usuario.last_login_at) : 'Nunca', 'tenue');
+
+        const acciones = document.createElement('td');
+        const caja = document.createElement('div');
+        caja.className = 'tabla-acciones';
+
+        const editar = document.createElement('button');
+        editar.type = 'button';
+        editar.className = 'accion chica';
+        editar.textContent = 'Editar';
+        editar.title = `Editar a ${usuario.display_name}`;
+        editar.addEventListener('click', () => abrirModalUsuario(usuario));
+        caja.appendChild(editar);
+
+        const propio = perfilUsuario && usuario.id === perfilUsuario.id;
+        const alternar = document.createElement('button');
+        alternar.type = 'button';
+        alternar.className = 'accion chica' + (usuario.is_active ? ' peligro' : '');
+        alternar.textContent = usuario.is_active ? 'Desactivar' : 'Activar';
+        alternar.disabled = propio;
+        alternar.title = propio
+          ? 'No puedes desactivar tu propia cuenta'
+          : `${usuario.is_active ? 'Desactivar' : 'Activar'} a ${usuario.display_name}`;
+        alternar.addEventListener('click', () => cambiarEstadoUsuario(usuario));
+        caja.appendChild(alternar);
+
+        acciones.appendChild(caja);
+        fila.appendChild(acciones);
+        adminCuerpo.appendChild(fila);
+      });
+    }
+
+    function pintarBitacora(items) {
+      pintarCabeceraAdmin(['Fecha', 'Usuario', 'Acción', 'Módulo', 'Recurso', 'Método', 'Estado', 'IP']);
+      adminCuerpo.innerHTML = '';
+      items.forEach(evento => {
+        const fila = document.createElement('tr');
+        const fecha = evento.created_at ? new Date(evento.created_at) : null;
+        celdaTexto(
+          fila,
+          fecha && !Number.isNaN(fecha.getTime())
+            ? fecha.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'medium' })
+            : evento.created_at,
+          'tenue'
+        );
+        celdaTexto(fila, evento.username || '—');
+        celdaTexto(fila, ACCION_ETIQUETA[evento.action] || capitalizar(String(evento.action || '').replace(/_/g, ' ')));
+        celdaTexto(fila, evento.module || '—');
+        celdaTexto(fila, evento.resource || '—');
+        celdaTexto(fila, evento.method || '—', 'num');
+        const codigo = Number(evento.status_code);
+        let clase = 'neutro';
+        if (codigo >= 200 && codigo < 300) clase = 'ok';
+        else if (codigo === 429) clase = 'aviso';
+        else if (codigo >= 500) clase = 'error';
+        else if (codigo >= 400) clase = 'error';
+        celdaEstado(fila, Number.isFinite(codigo) ? String(codigo) : '—', clase);
+        celdaTexto(fila, evento.ip || '—', 'tenue');
+        adminCuerpo.appendChild(fila);
+      });
+    }
+
+    async function cargarAdmin() {
+      if (!esAdminActual() || vistaActual !== 'admin') return;
+      const peticion = ++adminPeticion;
+      adminCargando.hidden = false;
+      adminError.hidden = true;
+      adminVacio.hidden = true;
+      adminTabla.hidden = true;
+      try {
+        const respuesta = await api(adminTab === 'usuarios' ? '/admin/users' : '/admin/audit?limit=200');
+        if (peticion !== adminPeticion) return;
+        const datos = await respuesta.json();
+        const items = Array.isArray(datos.items) ? datos.items : [];
+        adminCargando.hidden = true;
+        adminConteo.textContent = adminTab === 'usuarios'
+          ? plural(items.length, 'usuario', 'usuarios')
+          : plural(items.length, 'evento', 'eventos');
+        if (!items.length) {
+          adminVacio.hidden = false;
+          return;
+        }
+        if (adminTab === 'usuarios') pintarUsuarios(items);
+        else pintarBitacora(items);
+        adminTabla.hidden = false;
+      } catch (fallo) {
+        if (peticion !== adminPeticion) return;
+        adminCargando.hidden = true;
+        adminErrorTexto.textContent = fallo?.message || 'Vuelve a intentarlo.';
+        adminError.hidden = false;
+      }
+    }
+
+    function abrirModalUsuario(usuario = null) {
+      usuarioEditando = usuario;
+      formularioUsuario.reset();
+      usuarioError.hidden = true;
+      $('#titulo-usuario').textContent = usuario ? 'Editar usuario' : 'Nuevo usuario';
+      $('#fu-usuario').disabled = Boolean(usuario);
+      $('#fu-usuario').value = usuario?.username || '';
+      $('#fu-nombre').value = usuario?.display_name || '';
+      $('#fu-correo').value = usuario?.email || '';
+      $('#fu-rol').value = usuario?.role || 'lectura';
+      $('#fu-clave').value = '';
+      $('#fu-clave').required = !usuario;
+      $('#fu-clave-ayuda').textContent = usuario
+        ? 'Déjala vacía para conservar la contraseña actual. Si la cambias, se cierran las sesiones del usuario.'
+        : 'Mínimo 10 caracteres, con al menos una letra y un número.';
+      $('#fu-activo-fila').hidden = !usuario;
+      $('#fu-activo').checked = usuario ? Boolean(usuario.is_active) : true;
+      modalUsuario.hidden = false;
+      document.body.classList.add('con-modal');
+      setTimeout(() => (usuario ? $('#fu-nombre') : $('#fu-usuario')).focus(), 40);
+    }
+
+    function cerrarModalUsuario() {
+      modalUsuario.hidden = true;
+      usuarioEditando = null;
+      formularioUsuario.reset();
+      if (modalCuenta.hidden && modalBuscar.hidden && modalEstado.hidden) {
+        document.body.classList.remove('con-modal');
+      }
+    }
+
+    function abrirCuenta() {
+      if (!perfilUsuario) return;
+      formularioCuenta.reset();
+      cuentaError.hidden = true;
+      $('#cuenta-resumen').textContent = `@${perfilUsuario.username} · ${rolVisible()} · ${perfilUsuario.email || 'sin correo'}`;
+      modalCuenta.hidden = false;
+      document.body.classList.add('con-modal');
+      setTimeout(() => $('#cuenta-actual').focus(), 40);
+    }
+
+    function cerrarCuenta() {
+      modalCuenta.hidden = true;
+      formularioCuenta.reset();
+      cuentaError.hidden = true;
+      if (modalUsuario.hidden && modalBuscar.hidden && modalEstado.hidden) {
+        document.body.classList.remove('con-modal');
+      }
+    }
+
+    async function cambiarEstadoUsuario(usuario) {
+      const accion = usuario.is_active ? 'Desactivar' : 'Activar';
+      if (!window.confirm(`¿${accion} la cuenta de ${usuario.display_name} (@${usuario.username})?`)) return;
+      try {
+        await api(`/admin/users/${encodeURIComponent(usuario.id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ is_active: !usuario.is_active })
+        });
+        avisar(`Cuenta ${usuario.is_active ? 'desactivada' : 'activada'}.`);
+        cargarAdmin();
+      } catch (fallo) {
+        avisar(fallo?.message || 'No se pudo actualizar la cuenta.', true);
+      }
     }
 
     function pintarChips(recursos, activo) {
@@ -1926,14 +2501,17 @@
     }
 
     /* ---------- Datos ---------- */
-    async function api(ruta) {
+    async function api(ruta, opciones = {}) {
+      const extra = {};
+      if (opciones.body) extra['Content-Type'] = 'application/json';
       const respuesta = await fetch(ruta, {
-        headers: { Authorization: credenciales, Accept: 'application/json' },
+        ...opciones,
+        headers: cabeceras(extra),
         cache: 'no-store'
       });
       if (respuesta.status === 401) {
         cerrarSesion('La sesión expiró. Vuelve a entrar.');
-        throw new Error('401');
+        throw new Error('La sesión expiró. Vuelve a entrar.');
       }
       if (!respuesta.ok) {
         let detalle = '';
@@ -1986,12 +2564,12 @@
         ['auditorias/audit_findings', '/api/auditorias/audit_findings?limit=1&with_total=true'],
         ['automatizacion/process_steps', '/api/automatizacion/process_steps?limit=1&with_total=true'],
         ['automatizacion/process_executions', '/api/automatizacion/process_executions?limit=1&with_total=true']
-      ];
+      ].filter(([clave]) => Boolean(modulos[clave.split('/')[0]]));
       const resultados = await Promise.allSettled(
         consultas.map(([, ruta]) => api(ruta).then(respuesta => respuesta.json()))
       );
       cargandoInicio = false;
-      if (!credenciales) return;
+      if (!token) return;
 
       const datos = {};
       resultados.forEach((resultado, indice) => {
@@ -2010,36 +2588,49 @@
       if (facturas && Array.isArray(facturas.items)) {
         ingresos = facturas.items.reduce((suma, fila) => suma + (Number(fila.total) || 0), 0);
       }
+      const ver = clave => Boolean(modulos[clave]);
       setMetrica(
         'ingresos',
         ingresos === null ? null : fmtMonedaCorta(ingresos),
-        facturas ? `MXN · ${plural(Number(facturas.total), 'factura', 'facturas')} · ${plural(Number(pagos?.total), 'pago', 'pagos')}` : 'Sin datos'
+        ver('facturacion')
+          ? `MXN · ${plural(Number(facturas.total), 'factura', 'facturas')} · ${plural(Number(pagos?.total), 'pago', 'pagos')}`
+          : 'Sin acceso con tu rol'
       );
       setMetrica(
         'productos',
-        totales['inventario/products'] ?? null,
-        `${plural(totales['inventario/stock_movements'], 'movimiento', 'movimientos')} de stock`
+        ver('inventario') ? (totales['inventario/products'] ?? null) : null,
+        ver('inventario')
+          ? `${plural(totales['inventario/stock_movements'], 'movimiento', 'movimientos')} de stock`
+          : 'Sin acceso con tu rol'
       );
       setMetrica(
         'almacenes',
-        totales['logistica/warehouses'] ?? null,
-        `${plural(totales['logistica/carriers'], 'transportista', 'transportistas')} · ${plural(totales['logistica/shipments'], 'envío', 'envíos')}`
+        ver('logistica') ? (totales['logistica/warehouses'] ?? null) : null,
+        ver('logistica')
+          ? `${plural(totales['logistica/carriers'], 'transportista', 'transportistas')} · ${plural(totales['logistica/shipments'], 'envío', 'envíos')}`
+          : 'Sin acceso con tu rol'
       );
       const vacantes = totales['reclutamiento/job_positions'];
       setMetrica(
         'candidatos',
-        totales['reclutamiento/candidates'] ?? null,
-        `${plural(vacantes, 'vacante', 'vacantes')} ${vacantes === 1 ? 'registrada' : 'registradas'}`
+        ver('reclutamiento') ? (totales['reclutamiento/candidates'] ?? null) : null,
+        ver('reclutamiento')
+          ? `${plural(vacantes, 'vacante', 'vacantes')} ${vacantes === 1 ? 'registrada' : 'registradas'}`
+          : 'Sin acceso con tu rol'
       );
       setMetrica(
         'auditorias',
-        totales['auditorias/audits'] ?? null,
-        `${plural(totales['auditorias/audit_findings'], 'hallazgo', 'hallazgos')} registrados`
+        ver('auditorias') ? (totales['auditorias/audits'] ?? null) : null,
+        ver('auditorias')
+          ? `${plural(totales['auditorias/audit_findings'], 'hallazgo', 'hallazgos')} registrados`
+          : 'Sin acceso con tu rol'
       );
       setMetrica(
         'pasos',
-        totales['automatizacion/process_steps'] ?? null,
-        `${plural(totales['automatizacion/process_executions'], 'ejecución', 'ejecuciones')} del proceso`
+        ver('automatizacion') ? (totales['automatizacion/process_steps'] ?? null) : null,
+        ver('automatizacion')
+          ? `${plural(totales['automatizacion/process_executions'], 'ejecución', 'ejecuciones')} del proceso`
+          : 'Sin acceso con tu rol'
       );
 
       actualizado.textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-MX', { hour12: false });
@@ -2188,7 +2779,7 @@
       moduloActual = claveModulo;
       recursoActual = claveRecurso;
       const etiqueta = RECURSO[claveRecurso]?.nombre || capitalizar(claveRecurso.replace(/_/g, ' '));
-      const token = ++peticionRecurso;
+      const peticion = ++peticionRecurso;
 
       marcarChipActivo(claveRecurso);
       $('#panel-titulo').textContent = etiqueta;
@@ -2204,7 +2795,7 @@
       try {
         const respuesta = await api(`/api/${claveModulo}/${claveRecurso}?limit=50&with_total=true`);
         const datos = await respuesta.json();
-        if (token !== peticionRecurso) return;
+        if (peticion !== peticionRecurso) return;
         datosActuales = datos;
         jsonPre.textContent = JSON.stringify(datos, null, 2);
         const items = Array.isArray(datos.items) ? datos.items : [];
@@ -2222,8 +2813,8 @@
         }
         actualizarVisibilidadPanel();
       } catch (fallo) {
-        if (token !== peticionRecurso) return;
-        if (!credenciales) return;
+        if (peticion !== peticionRecurso) return;
+        if (!token) return;
         panelEstado = 'error';
         panelErrorTexto.textContent = fallo.message === '401'
           ? 'La sesión expiró. Vuelve a entrar para consultar los recursos.'
@@ -2351,6 +2942,8 @@
     function cerrarModales() {
       if (!modalBuscar.hidden) cerrarBuscar();
       if (!modalEstado.hidden) cerrarEstado();
+      if (!modalCuenta.hidden) cerrarCuenta();
+      if (!modalUsuario.hidden) cerrarModalUsuario();
       document.body.classList.remove('con-modal');
     }
     async function comprobarEstado() {
@@ -2494,6 +3087,149 @@
     $('#salir').addEventListener('click', () => cerrarSesion());
     $('#salir-menu').addEventListener('click', () => cerrarSesion());
 
+    /* ---------- Administración: eventos ---------- */
+    $$('#nav-admin .nav-item').forEach(boton => {
+      boton.addEventListener('click', () => {
+        irAdmin(boton.dataset.admin);
+        cerrarSidebarMovil();
+      });
+    });
+    $$('[data-admin-tab]').forEach(boton => {
+      boton.addEventListener('click', () => {
+        if (adminTab === boton.dataset.adminTab) return;
+        adminTab = boton.dataset.adminTab;
+        pintarAdminCabecera();
+        marcarActivo();
+        contenido.scrollTop = 0;
+        cargarAdmin();
+      });
+    });
+    $('#btn-admin-nuevo').addEventListener('click', () => abrirModalUsuario());
+    $('#btn-admin-refrescar').addEventListener('click', cargarAdmin);
+    $('#btn-admin-reintentar').addEventListener('click', cargarAdmin);
+    $('#btn-volver-admin').addEventListener('click', () => irInicio());
+
+    $('#cuenta-menu').addEventListener('click', () => {
+      cerrarMenuUsuario();
+      abrirCuenta();
+    });
+    $('#admin-usuarios-menu').addEventListener('click', () => {
+      cerrarMenuUsuario();
+      irAdmin('usuarios');
+    });
+    $('#admin-bitacora-menu').addEventListener('click', () => {
+      cerrarMenuUsuario();
+      irAdmin('bitacora');
+    });
+    $('#cerrar-cuenta').addEventListener('click', cerrarCuenta);
+    $('#cancelar-cuenta').addEventListener('click', cerrarCuenta);
+    $('#cerrar-usuario').addEventListener('click', cerrarModalUsuario);
+    $('#cancelar-usuario').addEventListener('click', cerrarModalUsuario);
+    modalCuenta.addEventListener('click', evento => {
+      if (evento.target === modalCuenta) cerrarCuenta();
+    });
+    modalUsuario.addEventListener('click', evento => {
+      if (evento.target === modalUsuario) cerrarModalUsuario();
+    });
+
+    formularioCuenta.addEventListener('submit', async evento => {
+      evento.preventDefault();
+      cuentaError.hidden = true;
+      const actual = $('#cuenta-actual').value;
+      const nueva = $('#cuenta-nueva').value;
+      const repetir = $('#cuenta-repetir').value;
+      let mensaje = '';
+      if (!actual || !nueva || !repetir) mensaje = 'Completa los tres campos.';
+      else if (nueva !== repetir) mensaje = 'La contraseña nueva y su repetición no coinciden.';
+      else if (nueva.length < 10) mensaje = 'La contraseña debe tener al menos 10 caracteres.';
+      else if (!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(nueva) || !/\d/.test(nueva)) {
+        mensaje = 'La contraseña debe incluir al menos una letra y un número.';
+      }
+      if (mensaje) {
+        cuentaError.textContent = mensaje;
+        cuentaError.hidden = false;
+        return;
+      }
+      const boton = $('#cuenta-guardar');
+      boton.disabled = true;
+      boton.textContent = 'Guardando…';
+      try {
+        await api('/auth/password', {
+          method: 'POST',
+          body: JSON.stringify({ current_password: actual, new_password: nueva })
+        });
+        cerrarCuenta();
+        avisar('Contraseña actualizada. Las demás sesiones se cerraron.');
+      } catch (fallo) {
+        cuentaError.textContent = fallo?.message || 'No se pudo cambiar la contraseña.';
+        cuentaError.hidden = false;
+      } finally {
+        boton.disabled = false;
+        boton.textContent = 'Cambiar contraseña';
+      }
+    });
+
+    formularioUsuario.addEventListener('submit', async evento => {
+      evento.preventDefault();
+      if (guardandoUsuario) return;
+      usuarioError.hidden = true;
+      const eraEdicion = Boolean(usuarioEditando);
+      const loginNuevo = $('#fu-usuario').value.trim();
+      const nombre = $('#fu-nombre').value.trim();
+      const correo = $('#fu-correo').value.trim();
+      const rol = $('#fu-rol').value;
+      const clave = $('#fu-clave').value;
+      const activo = $('#fu-activo').checked;
+
+      let mensaje = '';
+      if (!eraEdicion && !/^[A-Za-z0-9._-]{3,40}$/.test(loginNuevo)) {
+        mensaje = 'El usuario debe tener entre 3 y 40 caracteres: letras, números, punto, guion o guion bajo.';
+      } else if (!nombre) {
+        mensaje = 'Escribe el nombre para mostrar.';
+      } else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
+        mensaje = 'El correo no tiene un formato válido.';
+      } else if (!eraEdicion && !clave) {
+        mensaje = 'Escribe una contraseña inicial.';
+      } else if (clave && (clave.length < 10 || !/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(clave) || !/\d/.test(clave))) {
+        mensaje = 'La contraseña debe tener al menos 10 caracteres, con una letra y un número.';
+      }
+      if (mensaje) {
+        usuarioError.textContent = mensaje;
+        usuarioError.hidden = false;
+        return;
+      }
+
+      const cuerpo = eraEdicion
+        ? { display_name: nombre, email: correo, role: rol, is_active: activo }
+        : { username: loginNuevo, display_name: nombre, email: correo, role: rol, password: clave };
+      if (eraEdicion && clave) cuerpo.password = clave;
+
+      guardandoUsuario = true;
+      const boton = $('#fu-guardar');
+      boton.disabled = true;
+      boton.textContent = 'Guardando…';
+      try {
+        await api(
+          eraEdicion ? `/admin/users/${encodeURIComponent(usuarioEditando.id)}` : '/admin/users',
+          { method: eraEdicion ? 'PATCH' : 'POST', body: JSON.stringify(cuerpo) }
+        );
+        cerrarModalUsuario();
+        avisar(eraEdicion ? 'Usuario actualizado.' : 'Usuario creado.');
+        if (adminTab !== 'usuarios') {
+          adminTab = 'usuarios';
+          pintarAdminCabecera();
+        }
+        cargarAdmin();
+      } catch (fallo) {
+        usuarioError.textContent = fallo?.message || 'No se pudo guardar el usuario.';
+        usuarioError.hidden = false;
+      } finally {
+        guardandoUsuario = false;
+        boton.disabled = false;
+        boton.textContent = 'Guardar usuario';
+      }
+    });
+
     $('#cerrar-buscar').addEventListener('click', cerrarBuscar);
     modalBuscar.addEventListener('click', evento => {
       if (evento.target === modalBuscar) cerrarBuscar();
@@ -2520,6 +3256,8 @@
 
     document.addEventListener('keydown', evento => {
       if (evento.key === 'Escape') {
+        if (!modalUsuario.hidden) { cerrarModalUsuario(); return; }
+        if (!modalCuenta.hidden) { cerrarCuenta(); return; }
         if (!modalBuscar.hidden) { cerrarBuscar(); return; }
         if (!modalEstado.hidden) { cerrarEstado(); return; }
         if (!menuUsuario.hidden) { cerrarMenuUsuario(); return; }

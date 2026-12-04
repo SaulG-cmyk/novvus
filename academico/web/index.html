@@ -1020,7 +1020,8 @@
       color: var(--tenue);
     }
     .form-cuenta input,
-    .form-cuenta select {
+    .form-cuenta select,
+    .form-cuenta textarea {
       width: 100%;
       height: 38px;
       padding: 0 11px;
@@ -1031,9 +1032,12 @@
       font: inherit;
       font-size: 12.5px;
     }
+    .form-cuenta textarea { height: auto; min-height: 72px; padding: 10px 11px; resize: vertical; }
     .form-cuenta input:focus,
-    .form-cuenta select:focus { outline: none; border-color: var(--texto-2); }
+    .form-cuenta select:focus,
+    .form-cuenta textarea:focus { outline: none; border-color: var(--texto-2); }
     .form-cuenta input:disabled { opacity: .6; }
+    .form-cuenta input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--texto); }
     .form-cuenta .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .form-cuenta .nota { margin: 0; font-size: 10.5px; line-height: 1.5; color: var(--tenue-2); }
     .form-cuenta .error { margin: 0; font-size: 11px; color: var(--error-t); }
@@ -1201,6 +1205,7 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 9v5M12 17.2v.2"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   </svg>
 
   <!-- ==================== Inicio de sesión ==================== -->
@@ -1407,6 +1412,7 @@
                 </div>
                 <div class="panel-acciones">
                   <span class="panel-conteo" id="panel-conteo">—</span>
+                  <button class="accion" id="btn-nuevo-recurso" type="button" hidden><svg><use href="#i-plus"/></svg>Nuevo registro</button>
                   <button class="accion" id="btn-recargar-recurso" type="button" title="Actualizar el recurso"><svg><use href="#i-refresh"/></svg>Actualizar</button>
                   <button class="accion" id="btn-json" type="button" aria-pressed="false" title="Ver la respuesta JSON"><svg><use href="#i-code"/></svg>JSON</button>
                   <button class="accion" id="btn-copiar" type="button" title="Copiar la respuesta JSON"><svg><use href="#i-copy"/></svg>Copiar</button>
@@ -1555,6 +1561,24 @@
       <div class="modal-pie modal-pie-acciones">
         <span>Docker Compose · seis módulos · un solo comando</span>
         <button class="btn-secundario" id="btn-estado-refrescar" type="button"><svg><use href="#i-refresh"/></svg>Verificar de nuevo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Nuevo / editar registro de módulo ==================== -->
+  <div class="modal" id="modal-nuevo-recurso" hidden>
+    <div class="modal-caja" role="dialog" aria-modal="true" aria-labelledby="titulo-nuevo-recurso">
+      <div class="modal-cab">
+        <h2 id="titulo-nuevo-recurso">Nuevo registro</h2>
+        <button class="icon-btn" id="cerrar-nuevo-recurso" type="button" title="Cerrar" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <form class="form-cuenta" id="form-nuevo-recurso" novalidate>
+        <div class="campos-nuevos-recurso" id="campos-nuevos-recurso"></div>
+        <p class="error" id="nuevo-recurso-error" hidden></p>
+      </form>
+      <div class="modal-pie acciones">
+        <button class="btn-secundario" id="cancelar-nuevo-recurso" type="button">Cancelar</button>
+        <button class="btn-primario" id="nuevo-recurso-guardar" type="submit" form="form-nuevo-recurso">Guardar</button>
       </div>
     </div>
   </div>
@@ -1840,6 +1864,15 @@
     const modalUsuario = $('#modal-usuario');
     const formularioUsuario = $('#form-usuario');
     const usuarioError = $('#fu-error');
+    const modalNuevoRecurso = $('#modal-nuevo-recurso');
+    const formNuevoRecurso = $('#form-nuevo-recurso');
+    const camposNuevoRecurso = $('#campos-nuevos-recurso');
+    const errorNuevoRecurso = $('#nuevo-recurso-error');
+    const btnNuevoRecurso = $('#btn-nuevo-recurso');
+    const btnCerrarNuevoRecurso = $('#cerrar-nuevo-recurso');
+    const btnCancelarNuevoRecurso = $('#cancelar-nuevo-recurso');
+    const btnGuardarNuevoRecurso = $('#nuevo-recurso-guardar');
+    const tituloNuevoRecurso = $('#titulo-nuevo-recurso');
 
     let token = sessionStorage.getItem(CLAVE_SESION) || localStorage.getItem(CLAVE_SESION_LOCAL) || '';
     let perfilUsuario = null;
@@ -1861,6 +1894,9 @@
     let adminPeticion = 0;
     let usuarioEditando = null;
     let guardandoUsuario = false;
+    let metaModelo = null;
+    let editor = null;
+    let camposFormulario = [];
 
     function icono(nombre) {
       return `<svg aria-hidden="true"><use href="#i-${nombre}"></use></svg>`;
@@ -2641,6 +2677,227 @@
       }
     }
 
+    /* ---------- Meta del módulo y alta/edición de registros ---------- */
+    function actualizarVisibilidadNuevoRecurso() {
+      const permite = Boolean(
+        modulos[moduloActual] && (modulos[moduloActual].acciones || []).includes('write')
+      );
+      btnNuevoRecurso.hidden = !permite || !metaModelo || !(metaModelo.capabilities || {}).create;
+      return !btnNuevoRecurso.hidden;
+    }
+
+    async function cargarMetaModulo(claveModulo, claveRecurso) {
+      try {
+        const respuesta = await api(`/api/${claveModulo}/meta`);
+        const datos = await respuesta.json();
+        const modelo = (datos && Array.isArray(datos.models) ? datos.models : []).find(
+          item => item && item.name === claveRecurso
+        );
+        metaModelo = modelo || null;
+        return Boolean(modelo);
+      } catch (fallo) {
+        metaModelo = null;
+        return false;
+      }
+    }
+
+    function controlTipo(tipo) {
+      switch (tipo) {
+        case 'number':
+        case 'integer':
+        case 'decimal': return 'number';
+        case 'boolean': return 'checkbox';
+        case 'choice': return 'select';
+        case 'date': return 'date';
+        case 'datetime': return 'datetime-local';
+        default: return 'text';
+      }
+    }
+
+    function valorCampo(spec, valor) {
+      if (valor === null || valor === undefined) return '';
+      if (spec.type === 'boolean') return Boolean(valor);
+      if (spec.type === 'number') return valor === '' || valor === null ? '' : String(Number(valor));
+      if (spec.type === 'relation') return String(valor);
+      if (spec.type === 'date') return String(valor).slice(0, 10);
+      return String(valor);
+    }
+
+    function renderizarFormularioRecurso() {
+      camposNuevoRecurso.innerHTML = '';
+      camposFormulario = [];
+      if (!metaModelo) return;
+      const layout = (metaModelo.views && metaModelo.views.form && Array.isArray(metaModelo.views.form.layout))
+        ? metaModelo.views.form.layout
+        : [];
+      const specs = new Map((metaModelo.fields || []).map(spec => [spec.name, spec]));
+      const camposEditables = Array.from(specs.values()).filter(s => !s.readonly).map(s => s.name);
+      const filas = layout.length
+        ? layout
+        : camposEditables.map(nombre => [nombre]);
+      if (editor && editor.modo === 'editar') {
+        tituloNuevoRecurso.textContent = 'Editar registro';
+      } else {
+        editor = { modo: 'crear', id: null, item: null };
+        tituloNuevoRecurso.textContent = 'Nuevo registro';
+      }
+      for (const fila of filas) {
+        const grupo = document.createElement('div');
+        for (const nombre of fila) {
+          const spec = specs.get(nombre);
+          if (!spec || spec.readonly) continue;
+          const campo = document.createElement('div');
+          campo.className = 'fila';
+          const etiqueta = document.createElement('label');
+          etiqueta.htmlFor = 'campo-nuevo-' + nombre;
+          etiqueta.textContent = spec.label || nombre.replace(/_/g, ' ');
+          const esArea = spec.type === 'text';
+          const esChoice = spec.type === 'choice';
+          const control = document.createElement(esArea ? 'textarea' : esChoice ? 'select' : 'input');
+          control.id = 'campo-nuevo-' + nombre;
+          if (!esArea && !esChoice) control.type = controlTipo(spec.type);
+          control.dataset.campo = nombre;
+          if (spec.type === 'boolean') control.classList.add('check');
+          const valorInicial = editor && editor.item ? editor.item[nombre] : spec.default;
+          if (spec.type === 'boolean') {
+            control.checked = Boolean(valorInicial);
+          } else if (esChoice) {
+            const opciones = (spec.choices || []).map(opcion => (typeof opcion === 'string' ? { value: opcion, label: opcion } : opcion));
+            const vacio = document.createElement('option');
+            vacio.value = '';
+            vacio.textContent = '—';
+            control.appendChild(vacio);
+            opciones.forEach(opcion => {
+              const opcionElemento = document.createElement('option');
+              opcionElemento.value = String(opcion.value);
+              opcionElemento.textContent = opcion.label;
+              control.appendChild(opcionElemento);
+            });
+            control.value = valorInicial == null ? '' : String(valorInicial);
+          } else {
+            control.value = valorCampo(spec, valorInicial);
+          }
+          control.required = Boolean(spec.required) && !(editor && editor.modo === 'editar');
+          if (['number', 'integer', 'decimal'].includes(spec.type)) {
+            control.placeholder = '0';
+            if (spec.type === 'decimal') control.step = 'any';
+            if (spec.type === 'integer') control.step = '1';
+          }
+          campo.appendChild(etiqueta);
+          campo.appendChild(control);
+          camposFormulario.push({ nombre, spec, control });
+          grupo.appendChild(campo);
+        }
+        if (grupo.children.length === 2) grupo.className = 'dos';
+        if (grupo.children.length) camposNuevoRecurso.appendChild(grupo);
+      }
+    }
+
+    async function abrirModalNuevoRecurso() {
+      if (!modulos[moduloActual] || !(modulos[moduloActual].acciones || []).includes('write')) {
+        avisar('Tu rol no permite crear registros en este módulo.', true);
+        return;
+      }
+      if (!metaModelo) {
+        const listo = await cargarMetaModulo(moduloActual, recursoActual);
+        if (!listo) {
+          avisar('No se pudo cargar el formulario del recurso.', true);
+          return;
+        }
+      }
+      editor = { modo: 'crear', id: null, item: null };
+      renderizarFormularioRecurso();
+      btnGuardarNuevoRecurso.textContent = 'Guardar';
+      modalNuevoRecurso.hidden = false;
+      document.body.classList.add('con-modal');
+      setTimeout(() => {
+        const primero = camposNuevoRecurso.querySelector('input, textarea, select');
+        if (primero) primero.focus();
+      }, 40);
+    }
+
+    function cerrarModalNuevoRecurso() {
+      modalNuevoRecurso.hidden = true;
+      editor = null;
+      camposNuevoRecurso.innerHTML = '';
+      errorNuevoRecurso.hidden = true;
+      btnGuardarNuevoRecurso.disabled = false;
+      btnGuardarNuevoRecurso.textContent = 'Guardar';
+      if (modalUsuario.hidden && modalCuenta.hidden && modalBuscar.hidden && modalEstado.hidden) {
+        document.body.classList.remove('con-modal');
+      }
+    }
+
+    async function enviarFormularioRecurso(evento) {
+      if (evento && evento.preventDefault) evento.preventDefault();
+      const errores = [];
+      const cuerpo = {};
+      camposFormulario.forEach(({ nombre, spec, control }) => {
+        let valor = control.type === 'checkbox' ? control.checked : control.value;
+        if (['number', 'integer', 'decimal'].includes(spec.type)) valor = valor === '' || valor === null ? null : Number(valor);
+        else if (spec.type !== 'boolean') valor = String(valor === null || valor === undefined ? '' : valor);
+        if (editor && editor.modo === 'crear' && spec.required && (valor === null || String(valor).trim() === '')) {
+          errores.push(`${spec.label || nombre} es obligatorio.`);
+          return;
+        }
+        if (valor === null || String(valor) === '') return;
+        cuerpo[nombre] = valor;
+      });
+      if (errores.length) {
+        errorNuevoRecurso.textContent = errores.join(' · ');
+        errorNuevoRecurso.hidden = false;
+        return;
+      }
+      const boton = btnGuardarNuevoRecurso;
+      boton.disabled = true;
+      boton.textContent = 'Guardando…';
+      const modo = editor && editor.modo ? editor.modo : 'crear';
+      try {
+        const ruta = modo === 'crear'
+          ? `/api/${moduloActual}/${recursoActual}`
+          : `/api/${moduloActual}/${recursoActual}/${encodeURIComponent(editor.id)}`;
+        await api(ruta, { method: modo === 'crear' ? 'POST' : 'PATCH', body: JSON.stringify(cuerpo) });
+        cerrarModalNuevoRecurso();
+        avisar(modo === 'crear' ? 'Registro creado.' : 'Registro actualizado.');
+        await cargarRecurso(moduloActual, recursoActual);
+      } catch (fallo) {
+        errorNuevoRecurso.textContent = fallo?.message || 'No se pudo guardar el registro.';
+        errorNuevoRecurso.hidden = false;
+      } finally {
+        boton.disabled = false;
+        boton.textContent = modo === 'crear' ? 'Guardar' : 'Guardar cambios';
+      }
+    }
+
+    async function eliminarRegistro(id) {
+      const nombre = RECURSO[recursoActual]?.nombre || recursoActual;
+      if (!window.confirm(`¿Eliminar este registro de ${nombre}? Esta acción no se puede deshacer.`)) return;
+      try {
+        await api(`/api/${moduloActual}/${recursoActual}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+        avisar('Registro eliminado.');
+        await cargarRecurso(moduloActual, recursoActual);
+      } catch (fallo) {
+        avisar(fallo?.message || 'No se pudo eliminar el registro.', true);
+      }
+    }
+
+    function abrirModalEditar(fila) {
+      if (!modulos[moduloActual] || !(modulos[moduloActual].acciones || []).includes('write')) {
+        avisar('Tu rol no permite editar registros en este módulo.', true);
+        return;
+      }
+      if (!metaModelo) return;
+      editor = { modo: 'editar', id: fila.id, item: fila };
+      renderizarFormularioRecurso();
+      btnGuardarNuevoRecurso.textContent = 'Guardar cambios';
+      modalNuevoRecurso.hidden = false;
+      document.body.classList.add('con-modal');
+      setTimeout(() => {
+        const primero = camposNuevoRecurso.querySelector('input, textarea, select');
+        if (primero) primero.focus();
+      }, 40);
+    }
+
     /* ---------- Tabla y vista de recurso ---------- */
     function columnasDe(items) {
       const primera = items[0] || {};
@@ -2690,6 +2947,9 @@
 
     function pintarTabla(items) {
       const columnas = columnasDe(items);
+      const permiteEscritura = Boolean(
+        modulos[moduloActual] && (modulos[moduloActual].acciones || []).includes('write')
+      );
       tablaCabecera.innerHTML = '';
       tablaCuerpo.innerHTML = '';
       const filaCabecera = document.createElement('tr');
@@ -2698,6 +2958,11 @@
         celda.textContent = ETIQUETAS[columna] || capitalizar(columna.replace(/_/g, ' '));
         filaCabecera.appendChild(celda);
       });
+      if (permiteEscritura) {
+        const thAcciones = document.createElement('th');
+        thAcciones.textContent = 'Acciones';
+        filaCabecera.appendChild(thAcciones);
+      }
       tablaCabecera.appendChild(filaCabecera);
 
       const fragmento = document.createDocumentFragment();
@@ -2724,6 +2989,27 @@
           if (info.texto && info.texto.length > 58) td.title = info.texto;
           tr.appendChild(td);
         });
+        if (permiteEscritura) {
+          const tdAcciones = document.createElement('td');
+          const cajaAcciones = document.createElement('div');
+          cajaAcciones.className = 'tabla-acciones';
+          const botonEditar = document.createElement('button');
+          botonEditar.type = 'button';
+          botonEditar.className = 'accion chica';
+          botonEditar.textContent = 'Editar';
+          botonEditar.title = 'Editar este registro';
+          botonEditar.addEventListener('click', () => abrirModalEditar(fila));
+          const botonEliminar = document.createElement('button');
+          botonEliminar.type = 'button';
+          botonEliminar.className = 'accion chica peligro';
+          botonEliminar.textContent = 'Eliminar';
+          botonEliminar.title = 'Eliminar este registro';
+          botonEliminar.addEventListener('click', () => eliminarRegistro(fila.id));
+          cajaAcciones.appendChild(botonEditar);
+          cajaAcciones.appendChild(botonEliminar);
+          tdAcciones.appendChild(cajaAcciones);
+          tr.appendChild(tdAcciones);
+        }
         fragmento.appendChild(tr);
       });
       tablaCuerpo.appendChild(fragmento);
@@ -2791,6 +3077,8 @@
       datosActuales = null;
       panelEstado = 'cargando';
       actualizarVisibilidadPanel();
+      await cargarMetaModulo(claveModulo, claveRecurso);
+      actualizarVisibilidadNuevoRecurso();
 
       try {
         const respuesta = await api(`/api/${claveModulo}/${claveRecurso}?limit=50&with_total=true`);
@@ -2944,6 +3232,7 @@
       if (!modalEstado.hidden) cerrarEstado();
       if (!modalCuenta.hidden) cerrarCuenta();
       if (!modalUsuario.hidden) cerrarModalUsuario();
+      if (!modalNuevoRecurso.hidden) cerrarModalNuevoRecurso();
       document.body.classList.remove('con-modal');
     }
     async function comprobarEstado() {
@@ -3067,6 +3356,13 @@
     });
     $('#btn-json').addEventListener('click', alternarJson);
     $('#btn-copiar').addEventListener('click', copiarJson);
+    $('#btn-nuevo-recurso').addEventListener('click', abrirModalNuevoRecurso);
+    $('#cerrar-nuevo-recurso').addEventListener('click', cerrarModalNuevoRecurso);
+    $('#cancelar-nuevo-recurso').addEventListener('click', cerrarModalNuevoRecurso);
+    formNuevoRecurso.addEventListener('submit', enviarFormularioRecurso);
+    modalNuevoRecurso.addEventListener('click', evento => {
+      if (evento.target === modalNuevoRecurso) cerrarModalNuevoRecurso();
+    });
     $('#tool-recargar').addEventListener('click', () => {
       if (vistaActual === 'inicio') cargarInicio();
       else if (moduloActual && recursoActual) cargarRecurso(moduloActual, recursoActual);
@@ -3260,6 +3556,7 @@
         if (!modalCuenta.hidden) { cerrarCuenta(); return; }
         if (!modalBuscar.hidden) { cerrarBuscar(); return; }
         if (!modalEstado.hidden) { cerrarEstado(); return; }
+        if (!modalNuevoRecurso.hidden) { cerrarModalNuevoRecurso(); return; }
         if (!menuUsuario.hidden) { cerrarMenuUsuario(); return; }
         if (sidebar.classList.contains('abierta')) cerrarSidebarMovil();
         return;

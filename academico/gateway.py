@@ -706,6 +706,25 @@ async def modulos(request: Request) -> dict[str, dict[str, Any]]:
     return salida
 
 
+@app.get("/api/{module}/meta")
+async def meta_modulo(module: str, request: Request) -> dict[str, Any]:
+    principal = await require_principal(request)
+    if module not in MODULOS:
+        return JSONResponse({"detail": f"módulo desconocido: {module}"}, status_code=404)
+    base_url = MODULOS[module][0]
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            upstream = await client.get(
+                f"{base_url}/_novvus/meta",
+                headers=_signed_headers("GET", "/_novvus/meta", principal),
+            )
+    except httpx.HTTPError as error:
+        await auditar(principal, "error_modulo", request, 502, modulo=module, recurso="_meta")
+        return JSONResponse({"detail": "No se pudo contactar con el módulo."}, status_code=502)
+    await auditar(principal, "lectura", request, upstream.status_code, modulo=module, recurso="_meta")
+    return JSONResponse(content=upstream.json(), status_code=upstream.status_code)
+
+
 @app.api_route(
     "/api/{module}/{path:path}",
     methods=["GET", "POST", "PATCH", "DELETE", "PUT"],
@@ -745,6 +764,9 @@ async def proxy(module: str, path: str, request: Request) -> Response:
     target = f"{base_url}/api/{module}/{path}"
     headers = _signed_headers(request.method, f"/api/{module}/{path}", principal)
     body = await request.body()
+    content_type = request.headers.get("content-type")
+    if content_type:
+        headers["content-type"] = content_type
 
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
